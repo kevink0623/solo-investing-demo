@@ -49,11 +49,12 @@ kbd{font-size:11px;color:#afc2dc;border:1px solid #526687;padding:1px 4px;border
 @media(max-width:760px){body{padding:7px}kbd,header a,#hud .stats div:nth-child(4){display:none}header button{padding:5px;font-size:12px}#role{padding:0 4px}#role span{font-size:11px}#avatar{width:27px}#hud .stats{padding:5px}#hud .stats span{font-size:13px}#hud small{font-size:11px}#dock{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#dock .go{grid-column:span 2}#dock button{font-size:14px}#ticker button,#status{font-size:12px}#drawer{margin:auto auto 5px}#ticker button span{display:block}.hint{padding:6px}#stage{overflow:auto}#map{width:100%}header strong{font-size:15px}}
 #story{padding:5px 12px;background:#212940;border-top:1px solid #3b465f}#story button{font-size:14px;padding:5px 9px;color:#ffda83}#story small{flex:1} .boss{text-align:center;background:linear-gradient(#38254f,#192037);padding:12px;border-radius:10px}.boss canvas{display:block;width:72%;image-rendering:pixelated;margin:auto}.boss meter{display:block;width:100%;height:18px} @media(max-width:600px){#story small{font-size:11px}#story button{font-size:12px;white-space:nowrap}} @media(max-width:660px){#story{flex-wrap:wrap}#story small{order:4;flex-basis:100%}}dialog:has(.duel){width:min(96vw,820px);max-height:96dvh;background:#10192e;border:2px solid #586589;padding:15px 20px}dialog:has(.duel)::backdrop{background:#05091af5}#beast{display:block;margin:9px auto;width:100%;max-height:37vh;object-fit:contain;image-rendering:pixelated}.gauge{background:#352238;height:8px;margin:7px 0;border-radius:6px;overflow:hidden}.gauge i{height:100%;display:block;background:linear-gradient(90deg,#ef6271,#ffbb7b)}.prize{padding:12px;margin:10px 0;color:#ffe698;background:#493425;border:1px solid #ce984d;border-radius:8px}dialog:has(.duel) button:disabled{opacity:.65}.tabs33{margin:12px 0}.path33{display:block;text-align:left;width:100%;margin:10px 0;padding:13px;border-left:4px solid #b290ff}.path33 small,.path33 span{display:block;margin-top:5px;font-weight:400}.path33 span{color:#ffcf83}.cave33{display:flex;align-items:center;justify-content:space-around;background:linear-gradient(175deg,#48306d,#18182e);padding:20px 6px;border-radius:10px;margin:12px 0}.cave33 span{background:#17152b;border:2px solid #685899;width:36px;text-align:center;padding:3px;border-radius:8px}.cave33 .now33{border-color:#ffdb77;color:#ffdb77;box-shadow:0 0 16px #ffc56766}.cave33 .past33{color:#63e3b4}progress{width:100%;accent-color:#71dbc7}#story{flex-wrap:wrap}@media(max-width:650px){#story button{font-size:11px;padding:5px}#story{gap:4px;padding:6px}}body:is([data-intro="0"],[data-intro="1"],[data-intro="2"]) #story button[onclick="open33()"],body:is([data-intro="0"],[data-intro="1"]) #story button[onclick="guild()"],body[data-intro="0"] #dock button[onclick="panel(3)"],body[data-intro="0"] #dock button[onclick="panel(1)"]{display:none}
 #lesson{color:#b8ece4;font-size:14px;margin:6px 0}#lesson button{padding:5px 9px;margin-right:8px}
+#partyBar{padding:6px 12px;background:#123343}#partyBar button{padding:4px 7px;font-size:13px}#teamNote{color:#ffd789}body.multi #story button:last-child,body.multi #back{display:none}
 </style>
-<header><strong><b>✦</b> 我獨自投資 <small>V3.4</small></strong><div class="line"><button id="sky" onclick="cycle()" title="切換時段預覽，星夜之後回到自動"></button><button id="sound" onclick="sound(true)"></button><button onclick="guide()">玩法</button></div></header>
+<header><strong><b>✦</b> 我獨自投資 <small>V3.9</small></strong><div class="line"><button onclick="location.href='class.html'">多人</button><button id="sky" onclick="cycle()" title="切換時段預覽，星夜之後回到自動"></button><button id="sound" onclick="sound(true)"></button><button onclick="guide()">玩法</button></div></header>
 <main><article>
 <div id="hud"><button id="role" onclick="talents()"><canvas width="48" height="52" id="avatar" aria-label="旅人"></canvas><span id="badge"></span></button><div id="stats" class="stats"></div></div>
-<div id="story" class="line"></div><div id="stage"><canvas width="480" height="260" id="map" aria-label="星港城地圖，點擊地面移動或點建築拜訪"></canvas></div>
+<div id="story" class="line"></div><div id="partyBar" hidden><div class="line"><b id="squad"></b><span><button onclick="teamSignal(1)">集合</button> <button onclick="teamSignal(2)">求援</button> <button onclick="teamSignal(3)">收到</button></span></div><small id="peers"></small><div id="teamNote"></div></div><div id="stage"><canvas width="480" height="260" id="map" aria-label="星港城地圖，點擊地面移動或點建築拜訪"></canvas></div>
 <div class="line hint"><span id="status"></span><button onclick="talk()">交談 E</button></div>
 </article>
 <nav id="dock">
@@ -74,7 +75,7 @@ kbd{font-size:11px;color:#afc2dc;border:1px solid #526687;padding:1px 4px;border
 <section><div id="lounge"></div><div id="crowd"></div></section>
 </dialog>
 <dialog id="modal"></dialog>
-<script>
+<script src="config.js"></script><script src="party.js"></script><script>
 const $=id=>document.getElementById(id),c=$('map').getContext('2d')
 const names=['星芯科技','藍帆航運','晨光能源'],sites=['晶片廠','貨運港','發電站','交易所'],people=['工程師阿芯','船長海叔','站長小晴'],spots=[[90,100],[380,100],[90,220],[380,220]]
 const stories=[
@@ -193,7 +194,7 @@ function lighting(t){
 portrait($('avatar'),0)
 function modal(html){stopKeys();path=[];target=-1;$('modal').innerHTML=html;$('modal').scrollTop=0;if(!$('modal').open)$('modal').showModal()}
 const closeBtn='<button onclick="$(\'modal\').close()">返回街區</button>'
-function guide(){modal('<button onclick="practice34(0)">重看買賣練習</button><h3>六天後，巨龍將襲擊星港</h3><p>每天調查兩家企業、持有至少兩檔且單檔占比不超過 60%、保留 200 金現金，各得一點。累計 10 點且至少兩天符合持股分散目標即可啟動護盾。這些是本關的練習目標。現金和股票市值都算，結局也會比較你和等額持有三檔股票的表現。</p><p>每兩次調查、訪談或交易推進一個時段，完成配送或奇遇也會推進。點時段按鈕可預覽晨曦、正午、黃昏和星夜，再點一次回到自動。晝夜只影響畫面。音效可隨時切換。</p><p>按住 WASD 或方向鍵行走，E 交談。按 1–5 開啟面板或小芽，Esc 返回。點角色頭像學技能。地城每天一趟，進入後必須通關、失敗或撤離才能收盤。卡組與符印在本局六天內保留。每天按「尋路」會前往隨機奇遇。選擇支援企業或賺短工費。技能和經驗限本局，按技能樹分配點數。點星港的訪談、運輸按鈕會自動返城。</p><p>每天有一批物資，可選一家公司支援。到金色標記處取貨，再到任一指定地點交付。每局只有三顆運輸電池，交付才扣。任務會改變當天行情和明天的營運值。發電站供電給晶片廠，晶片廠提供港口設備，貨運港運送燃料。上游供應會影響下游股價和隔日營運。未送達的貨物當晚失效。</p><p>點選地圖上的投資人，每天可訪談兩人，不占居民調查次數。第二次起會透露交易意向。問小芽可比較訪談、檢查持股、找相似案例。</p><p>四位投資者每天收盤前依各自策略下單，最多各交易一檔。按當日報價與外部市場成交，不借款或放空。每檔 NPC 淨買入每 150 金約推升 1 個百分點，淨賣出反向，最多 ±6。玩家配送會改變他們的判斷。點投資者看紀錄。</p><p>① 點建築或走到門前按 E，每天能問兩位居民。交易所免費查看交易紀錄。</p><p>② 點股票、選股數、買賣。股票會跨日保留，同一天價格固定。可以不操作直接收盤。</p><p>③ 收盤才揭曉新價格。企業消息提供方向，另有 −6 到 +6 個百分點的隨機波動。圖中最初六個價格為背景行情。</p><p>一局一次回溯可回到最近一次收盤前，持股回復，行情不變。</p>'+closeBtn)}
+function guide(){if(online)return modal('<h3>星港連線冒險</h3><p>和隊友共遊三城，使用集合與求援標記。交付物資 +2 支援，協助外城 +1。支援、全班交易與新聞會共同改變收盤行情。</p><p>按答題收盤後等待老師換日。NPC 示範策略不參與班級定價。裝備和技能適用於個人冒險，最終戰全班共享巨龍血量，班級答題增加城防。</p>'+closeBtn);modal('<button onclick="practice34(0)">重看買賣練習</button><h3>六天後，巨龍將襲擊星港</h3><p>每天調查兩家企業、持有至少兩檔且單檔占比不超過 60%、保留 200 金現金，各得一點。累計 10 點且至少兩天符合持股分散目標即可啟動護盾。這些是本關的練習目標。現金和股票市值都算，結局也會比較你和等額持有三檔股票的表現。</p><p>每兩次調查、訪談或交易推進一個時段，完成配送或奇遇也會推進。點時段按鈕可預覽晨曦、正午、黃昏和星夜，再點一次回到自動。晝夜只影響畫面。音效可隨時切換。</p><p>按住 WASD 或方向鍵行走，E 交談。按 1–5 開啟面板或小芽，Esc 返回。點角色頭像學技能。地城每天一趟，進入後必須通關、失敗或撤離才能收盤。卡組與符印在本局六天內保留。每天按「尋路」會前往隨機奇遇。選擇支援企業或賺短工費。技能和經驗限本局，按技能樹分配點數。點星港的訪談、運輸按鈕會自動返城。</p><p>每天有一批物資，可選一家公司支援。到金色標記處取貨，再到任一指定地點交付。每局只有三顆運輸電池，交付才扣。任務會改變當天行情和明天的營運值。發電站供電給晶片廠，晶片廠提供港口設備，貨運港運送燃料。上游供應會影響下游股價和隔日營運。未送達的貨物當晚失效。</p><p>點選地圖上的投資人，每天可訪談兩人，不占居民調查次數。第二次起會透露交易意向。問小芽可比較訪談、檢查持股、找相似案例。</p><p>四位投資者每天收盤前依各自策略下單，最多各交易一檔。按當日報價與外部市場成交，不借款或放空。每檔 NPC 淨買入每 150 金約推升 1 個百分點，淨賣出反向，最多 ±6。玩家配送會改變他們的判斷。點投資者看紀錄。</p><p>① 點建築或走到門前按 E，每天能問兩位居民。交易所免費查看交易紀錄。</p><p>② 點股票、選股數、買賣。股票會跨日保留，同一天價格固定。可以不操作直接收盤。</p><p>③ 收盤才揭曉新價格。企業消息提供方向，另有 −6 到 +6 個百分點的隨機波動。圖中最初六個價格為背景行情。</p><p>一局一次回溯可回到最近一次收盤前，持股回復，行情不變。</p>'+closeBtn)}
 function chart(a){
  let lo=Math.min(...a),hi=Math.max(...a),pts=a.map((v,i)=>[i*100/(a.length-1),32-(v-lo)*28/(hi-lo)]),color=a.at(-1)>=a.at(-2)?'#ff8491':'#59e3b5'
  return '<svg viewBox="-2 0 105 36"><path d="M0 18H100" stroke="#465168" stroke-dasharray="3 4"/><polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+pts.join(' ')+'"/><circle r="2.5" cx="100" cy="'+pts.at(-1)[1]+'" fill="'+color+'"/></svg>'}
@@ -217,9 +218,10 @@ function pickup(){
  if(ended||near()!==job()[0]||!charge||mission()||carrying)return
  carrying=true;$('modal').close();render()
 }
-function deliver(k){
+function deliver(k,approved=false){
  const m=job()[2][k]
  if(ended||!carrying||mission()||!charge||!m||near()!==m[0])return
+ if(online&&!approved){if(liveDay())sendTeam("assist",{stock:m[0]},()=>deliver(k,true));return}
  chime([523,659,784]);role.runs++;role.xp+=3;delivered=k;charge--;carrying=false;choice=m[0]
  notes.push('D'+(d+1)+' '+m[1]+' · '+effects(m))
  render();modal('<h3>✓ '+m[1]+'</h3><p>'+m[2]+'</p><b>'+effects(m)+'</b><p>營運值會影響未來的供應鏈。利多仍可能抵不過當天的跌幅。</p>'+closeBtn)
@@ -385,9 +387,10 @@ function local(i){
  const [name,msg,j]=events[quest()]
  dialogue(0,'<b>'+cities[city]+' · 今日奇遇</b><h3>'+name+'</h3><p>'+msg+'</p><small>今天只能選一次。營運上限 100。'+(d===5?'今天是最後一天，營運只影響終局紀錄。':'營運會影響明日起的行情。')+'</small><p><button onclick="finishQuest(true)">協助施工 · '+sites[j]+' 營運 +'+(has(1)?24:16)+' / '+(has(4)?6:4)+' XP</button></p><p><button onclick="finishQuest(false)">承接短工 · 取得 20 金 / '+(has(4)?4:2)+' XP</button></p>'+closeBtn)
 }
-function finishQuest(help){
+function finishQuest(help,approved=false){
  if(!city||done()||city!==destination()||near()!==quest()%3)return
  const [name,,j]=events[quest()],xp=(help?4:2)+(has(4)?2:0),boost=help?(has(1)?24:16):0
+ if(online&&!approved){if(liveDay())sendTeam("work",{stock:help?j:-1},()=>finishQuest(help,true));return}
  if(!help)cash+=20
  role.xp+=xp
  const text=name+' · '+(help?sites[j]+' 營運 +'+boost:'短工 +20 金')+' · +'+xp+' XP'
@@ -496,7 +499,7 @@ function drop(b,i){
 }
 function battlefield(b){
  const i=b.i??2,max=i===2?100:60,hp=b.enemy??b.dragon,angry=fury(b)&&hp>0
- return '<div class="duel"><div class="line"><b>'+zones[i]+'</b><small>回合 '+Math.min(i===2?6:4,(b.round??b.n)+1)+' / '+(i===2?6:4)+'</small></div><canvas width="400" height="136" id="beast"></canvas><div class="line"><span>◆ 城防 '+b.hp+'</span><b>'+(bosses[i]||'泡沫巨龍')+'　'+hp+' / '+max+'</b></div><div class="gauge"><i style="width:'+100*hp/max+'%"></i></div><small>'+(hp===0?'戰鬥結束':angry?'Ⅱ　'+phases[i]:'Ⅰ　半血後進入第二階段')+(i===2?'　✦ 星印 × '+sealCount():'')+'</small></div>'+(b.prize?'<div class="prize">✧ 戰利品已入袋　'+b.prize+'</div>':'')
+ return '<div class="duel"><div class="line"><b>'+zones[i]+'</b><small>回合 '+(online&&i===2?b.round+1:Math.min(i===2?6:4,(b.round??b.n)+1)+' / '+(i===2?6:4))+'</small></div><canvas width="400" height="136" id="beast"></canvas><div class="line"><span>◆ 城防 '+b.hp+'</span><b>'+(bosses[i]||'泡沫巨龍')+'　'+hp+' / '+max+'</b></div><div class="gauge"><i style="width:'+100*hp/max+'%"></i></div><small>'+(hp===0?'戰鬥結束':online&&i===2?'全班共用城防 · 每次出招後更新題目':angry?'Ⅱ　'+phases[i]:'Ⅰ　半血後進入第二階段')+(i===2?'　✦ 星印 × '+sealCount():'')+'</small></div>'+(b.prize?'<div class="prize">✧ 戰利品已入袋　'+b.prize+'</div>':'')
 }
 function animateFight(b,fx){
  const el=$('beast'),g=el.getContext('2d'),i=b.i??2,angry=fury(b),start=performance.now()
@@ -707,7 +710,7 @@ function prep34(){
 }
 const study=()=>role.study
 function welcome34(){
- dialogue(8,'<h3>第一筆交易，從一股開始</h3><p>我是小芽。先用 200 練習金試一次買賣，再一起守住星港。三道暖身題不計入戰力。</p><nav><button class="go" onclick="quiz34(0)">開始暖身</button><button onclick="practice34(0)">直接練習</button></nav><hr><button onclick="play34()">熟悉交易，跳到第一章</button>')
+ dialogue(8,'<button onclick="partyLink()">✦ 多人冒險 · 開房 / 加入</button><h3>第一筆交易，從一股開始</h3><p>我是小芽。先用 200 練習金試一次買賣，再一起守住星港。三道暖身題不計入戰力。</p><nav><button class="go" onclick="quiz34(0)">開始暖身</button><button onclick="practice34(0)">直接練習</button></nav><hr><button onclick="play34()">熟悉交易，跳到第一章</button>')
 }
 function quiz34(post){
  const a=post?study().post:study().pre
@@ -769,13 +772,13 @@ function snapshot(){
  return {v:3,at:Date.now(),days,quests,d,cash,qty,cost,prices,choice,seen,saved,rewound,notes,pos,ended,charge,carrying,delivered,impact,capacity,neutral,shadow,journal,investors,twins,bonds,tips,samples,role,city,battle}
 }
 function persist(slot='auto'){
- if(!started)return
- try{localStorage.setItem(key3+slot,JSON.stringify(snapshot()));storageOK=true}
+ if(!started||online&&!localSlot)return
+ try{localStorage.setItem((online?localSlot:key3)+slot,JSON.stringify(snapshot()));storageOK=true}
  catch{storageOK=false}
  $('saveLabel').textContent=storageOK?'已存於此瀏覽器':'無法存檔，請確認瀏覽器儲存權限'
 }
 function readSlot(slot){
- try{const s=JSON.parse(localStorage.getItem(key3+slot));return s?.v===3?s:null}catch{return null}
+ try{const s=JSON.parse(localStorage.getItem((online?localSlot:key3)+slot));return s?.v===3?s:null}catch{return null}
 }
 function restore(s){
  if(!s)return
@@ -783,7 +786,7 @@ function restore(s){
  days.splice(0,6,...s.days);quests.splice(0,6,...s.quests)
  ;({d,cash,qty,cost,prices,choice,seen,saved,rewound,notes,pos,ended,charge,carrying,delivered,impact,capacity,neutral,shadow,journal,investors,twins,bonds,tips,samples,role,city,battle}=s)
  previous=pos;phaseOverride=-1;started=true;render()
- resume34()
+ if(!online)resume34()
 }
 function archives(msg=''){
  let s=readSlot('manual')
@@ -849,6 +852,7 @@ function render(){
  preview()
  $('account').innerHTML='<div class="line"><small>持股市值 '+(total()-cash)+'</small><small>現金比重 '+Math.round(cash/total()*100)+'%</small></div><small>'+(notes.at(-1)||'尚無交易，調查後可直接下單。')+'</small>'
  $('back').disabled=!saved||rewound
+ if(online&&team)teamHUD()
  $('energy').textContent='可調查 '+((has(0)?3:2)-seen.length)+' / '+(has(0)?3:2)
  $('log').innerHTML='<p><b>今日快訊　</b>'+days[d].s[0]+'</p>'+(seen.map(i=>'<p>'+people[i]+'　<span class="aqua">'+days[d].s[i+1]+'</span></p>').join('')||'先到企業門口打聽消息。留意同一則新聞怎麼影響不同公司。')
  $('routes').innerHTML=sites.map((n,i)=>'<button onclick="homeVisit('+i+')">'+(seen.includes(i)?'✓ ':'')+n+'</button>').join('')
@@ -856,6 +860,7 @@ function render(){
 function size(n){$('lots').value=Math.max(1,n);preview()}
 function preview(){let n=+$('lots').value,v=n*price(choice);$('amount').textContent=n+' 股 · '+v+' 金';$('buy').disabled=v>cash;$('exposure').textContent=v>cash?'現金不足，仍可選擇賣出持股。':'買進後現金 '+(cash-v)+' 金，這檔占資產 '+Math.round(100*(qty[choice]*price(choice)+v)/total())+'%。若它跌 10%，約損失 '+Math.round((qty[choice]*price(choice)+v)/10)+' 金。';$('sell').disabled=n>qty[choice]}
 function trade(side){
+ if(online)return teamTrade(side)
  let n=+$('lots').value,i=choice,v=n*price(i)
  if(ended||(side>0?v>cash:n>qty[i]))return
  cost[i]=side>0?cost[i]+v:cost[i]*(qty[i]-n)/qty[i]
@@ -864,6 +869,7 @@ function trade(side){
 }
 
 function settle(force=false){
+ if(online)return partyReady()
  if(mine().run){open33();return}
  if(carrying&&!force){modal('<h3>物資尚未送達</h3><p>收盤會失去今天的物資，電池會保留。</p><nav>'+closeBtn+'<button onclick="settle(true)">仍要收盤</button></nav>');return}
  if(ended)return
@@ -904,8 +910,9 @@ function settle(force=false){
  render()
  phaseOverride=-1;chime(total()>=before?[392,494,587,784]:[440,349,294]);modal('<b>'+ (journal.at(-1).seal?'✦ 本章取得星印':'本章未取得星印')+' · 累計 '+sealCount()+'</b>'+result+'<hr><nav>'+(!rewound?'<button onclick="undo()">↶ 回溯</button>':'')+(ended?'<button class="go" onclick="quiz34(1)">結業挑戰</button>':'<button class="go" onclick="nextChapter()">下一章</button>')+'</nav>')
 }
-$('modal').oncancel=e=>{if(ended||role.raid||study().stage!=='play')e.preventDefault()}
+$('modal').oncancel=e=>{if(!started||ended||role.raid||study().stage!=='play')e.preventDefault()}
 function undo(){
+ if(online)return
  if(!saved||rewound)return
  ;({cash,qty,cost,prices,d,seen,notes,charge,carrying,delivered,impact,capacity,neutral,shadow,journal,investors,twins,bonds,tips,samples,role}=saved);saved=null;rewound=true;ended=false;battle=null;travel(0);$('modal').close();render()
 }
@@ -1035,6 +1042,7 @@ function frame(t){
  capacity.forEach((v,i)=>{let [x,y]=spots[i];box(x-24,y-68,48,4,'#162a43');box(x-24,y-68,Math.round(v*.48),3,tint(v))})
  }
  lighting(t)
+ if(online)teamHeroes()
  path.forEach(([x,y])=>box(x*10-1,y*10,3,3,'#fff0b5'))
  const elapsed=performance.now()-stepAt,progress=Math.min(1,elapsed/65)
  let [x,y]=pos.map((n,i)=>Math.round((previous[i]+(n-previous[i])*progress)*10))
@@ -1050,6 +1058,10 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 addEventListener('pagehide',()=>persist())
+if(online){
+ document.body.classList.add('multi');$('partyBar').hidden=false
+ modal('正在連接星港城…');bootParty()
+}else{
 try{
  for(const slot of ['auto','manual']){
  const old=localStorage.getItem('solo.v33.'+slot)??localStorage.getItem('solo.v32.'+slot)??localStorage.getItem('solo.v31.'+slot)??localStorage.getItem('solo.v30.'+slot)
@@ -1060,5 +1072,6 @@ try{
 const resumeData=readSlot('auto')
 if(resumeData)restore(resumeData)
 else{started=true;render();resume34()}
+}
 requestAnimationFrame(frame)
 </script></html>
