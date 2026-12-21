@@ -1,5 +1,8 @@
 // Public project URL and publishable key only. Never put service credentials here.
-window.SCHOOL={url:'',key:''}
+window.SCHOOL=location.origin==='http://127.0.0.1:4180'?{url:'',key:''}:{
+ url:'https://ezlvvllvtduassyvxwmc.supabase.co',
+ key:'sb_publishable_SidK7r69OQ_23VpAykUREQ_7tz5Hwce'
+}
 window.SCHOOL.quiz=[
  ['新手機發表，科技廠開始趕單','持有股票代表什麼？','本金保證','部分公司所有權','固定利息','股票代表公司部分所有權，價格會波動。'],
  ['海峽風暴迫近，碼頭可能暫停營運','明天需支付 200 金，如何確保足額？','借錢加碼','買一檔股票','保留 200 金現金','預留現金可降低臨時變賣股票的壓力。'],
