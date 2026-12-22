@@ -77,27 +77,48 @@ async function auth(signup=false){
  }
  sessionStorage.setItem(sess,token);await lobby()
 }
-function logout(){sessionStorage.removeItem(guestKey);sessionStorage.removeItem(sess);location.reload()}
+function logout(){sessionStorage.removeItem(lastKey);sessionStorage.removeItem(guestKey);sessionStorage.removeItem(sess);location.reload()}
 async function lobby(){
  active='';room=null;job++
  $('who').innerHTML='<button onclick="logout()">登出</button>'
  if(sessionStorage.getItem(guestKey)){
   guestForm()
   const rooms=await rpc('rooms')
+  $('app').insertAdjacentHTML('afterbegin',returnBanner(rooms))
   if(rooms.length)$('app').insertAdjacentHTML('beforeend','<section><h3>回到我的教室</h3>'+rooms.map(x=>'<p><a href="index.html?room='+x.code+'">'+x.code+' · '+dayName(x.day)+'</a> '+leaveButton(x)+'</p>').join('')+'</section>')
   return
  }
  const rooms=await rpc('rooms')
  remote=await rpc('load');revision=remote.rev
  const f=JSON.parse(localStorage.getItem(saveKey)||'null')
- show('<h2>星港教室</h2><div class="grid"><section><h3>加入市場</h3><form onsubmit="event.preventDefault();task(join)"><input id="code" maxlength="8" placeholder="8 碼房號" required><input id="nick" placeholder="暱稱（勿用真名）" maxlength="12" required><button class="gold">加入教室</button></form><hr><button onclick="task(()=>enter(\'create\'))">＋ 教師開房</button></section>'+
- '<section><h3>單人冒險 · 跨裝置存檔</h3><p>本機　'+describe(f)+'</p><p>遠端　'+describe(remote.data)+'</p><small>手動同步。上傳前請確認這是你的本機進度。共用電腦上的本機檔不會因登出而刪除。</small><hr><nav><button '+(!f?'disabled':'')+' onclick="task(upload)">上傳進度</button><button '+(!revision?'disabled':'')+' onclick="download()">讀取遠端</button></nav></section></div><br><section><h3>我的教室</h3>'+rooms.map(x=>'<p><button onclick="task(()=>enter(\'state\',{code:\''+x.code+'\'}))">'+x.code+' · '+(x.host?'教師':'學生')+' · '+dayName(x.day)+'</button> '+leaveButton(x)+'</p>').join('')+'</section>')
+ show('<h2>星港教室</h2>'+returnBanner(rooms)+'<div class="grid"><section><h3>加入市場</h3><form onsubmit="event.preventDefault();task(join)"><input id="code" maxlength="8" placeholder="8 碼房號" required><input id="nick" placeholder="暱稱（勿用真名）" maxlength="12" required><button class="gold">加入教室</button></form><hr><button onclick="task(()=>enter(\'create\'))">＋ 教師開房</button></section>'+
+ '<section><h3>單人冒險 · 跨裝置存檔</h3><p>本機　'+describe(f)+'</p><p>遠端　'+describe(remote.data)+'</p><small>手動同步。上傳前請確認這是你的本機進度。共用電腦上的本機檔不會因登出而刪除。</small><hr><nav><button '+(!f?'disabled':'')+' onclick="task(upload)">上傳進度</button><button '+(!revision?'disabled':'')+' onclick="download()">讀取遠端</button></nav></section></div><br><section><h3>我的教室</h3>'+rooms.map(x=>'<p><button onclick="task(()=>enter(\'state\',{code:\''+x.code+'\'}))">'+x.code+' · '+(x.host?'教師':'學生')+' · '+dayName(x.day)+'</button> '+(x.host?'<button class="mint" onclick="task(()=>rejoin(\''+x.code+'\'))">回到遊戲</button> ':'')+leaveButton(x)+'</p>').join('')+'</section>')
+}
+async function copyCode(b,code){
+ try{await navigator.clipboard.writeText(code)}
+ catch{prompt('無法自動複製，請手動複製房號',code);return}
+ const text=b.textContent;if(text==='✓ 已複製')return
+ b.textContent='✓ 已複製';setTimeout(()=>b.textContent=text,1500)
+}
+// 同一分頁記住最近進入的教室與模式，誤離開畫面時可直接回去。
+const lastKey='solo.class.last'
+function lastRoom(){try{return JSON.parse(sessionStorage.getItem(lastKey))||{}}catch{return {}}}
+function returnBanner(rooms){
+ const x=rooms.find(x=>x.code===lastRoom().code)
+ return x?'<section class="quote line"><span>你還在教室 <b>'+x.code+'</b> · '+dayName(x.day)+'，尚未離開。</span><button class="gold" onclick="task(()=>rejoin(\''+x.code+'\'))">回到遊戲 →</button></section>':''
+}
+async function rejoin(code){
+ const x=await rpc('state',{code}),last=lastRoom()
+ if(x.me)location.href='index.html?room='+code
+ else if(x.day||last.code===code&&last.watch)location.href='index.html?room='+code+'&watch=1'
+ else{await enter('state',{code});info('請先選擇「親自遊玩」或「觀察者模式」。')}
 }
 const leaveButton=x=>'<button title="離開教室" onclick="task(()=>leave(\''+x.code+'\','+!!x.host+'))">離開</button>'
 async function leave(code,host){
  if(!confirm('確定離開教室 '+code+'？'+(host?'你是房主：名冊還有人時會隨機移轉房主，沒有人時教室會直接刪除。需要成績請先匯出 CSV。':'你的持股與成績會從名冊移除。')+'開市後無法再加入，此動作無法復原。'))return
  const x=await rpc('leave',{code})
  if(!x.left)throw Error('雲端教室尚未支援離開，請稍後再試。')
+ if(lastRoom().code===code)sessionStorage.removeItem(lastKey)
  if(x.name)for(const k of ['auto','manual'])localStorage.removeItem('solo.room.'+code+'.'+x.name+'.'+k)
  await lobby();info(x.deleted?'已離開，教室 '+code+' 沒有其他人，已刪除。':'已離開教室 '+code+(host?'，房主已移轉。':'。'))
 }
@@ -161,11 +182,11 @@ function draw(x){
  const focus=document.activeElement?.id
  room=x
  const {code,day,host,prices,people,me,history}=x,live=day>0&&day<7,completed=history.length
- const title=(x.dragon?'<div class="quote">團隊巨龍戰 · 巨龍 '+x.dragon.hp+' / 城防 '+x.dragon.castle+'</div>':'')+'<div class="line"><h2>'+dayName(day)+'　<code>'+code+'</code></h2><span><button onclick="task(lobby)">我的教室</button> '+leaveButton(x).replace('>離開<','>離開教室<')+'</span></div>'
+ const title=(x.dragon?'<div class="quote">團隊巨龍戰 · 巨龍 '+x.dragon.hp+' / 城防 '+x.dragon.castle+'</div>':'')+'<div class="line"><h2>'+dayName(day)+'　<code>'+code+'</code> <button title="複製房號" onclick="copyCode(this,\''+code+'\')">複製房號</button></h2><span><button onclick="task(lobby)">我的教室</button> '+leaveButton(x).replace('>離開<','>離開教室<')+'</span></div>'
  const market='<section><h3>共同行情</h3>'+(live?'<div class="quote">'+quiz[day-1][0]+'</div>':'')+stocks.map((n,i)=>'<div class="line"><b>'+n+'</b><span>'+prices[i]+' 金'+(me?' · '+me.q[i]+' 股':'')+'</span></div>'+(live&&!host&&me&&!me.ready?'<nav><input aria-label="股數" type="number" min="1" max="100" id="qty'+i+'" value="'+Number(inputs[i])+'"><button onclick="order('+i+',1)">買進</button><button onclick="order('+i+',-1)">賣出</button></nav>':'')+'<hr>').join('')+
  (me?'現金 '+me.cash+' · 總資產 '+portfolio(me).total+' · 最大持股 '+portfolio(me).ratio+'%<br>':'')+
  '<small>每人 1,000 金起步。每回合最多交易 20 筆，按畫面價格成交。收盤時合計全班淨買賣，每 200 金約影響 1 個百分點，上限 ±6，另計新聞及隨機波動。</small></section>'
- const play=me?'<a href="index.html?room='+code+'">回到遊戲 · '+esc(me.name)+' →</a>':'<p><b>選擇教師模式</b></p><nav>'+(day?'':'<button class="mint" onclick="task(playAsHost)">親自遊玩</button>')+'<button class="mint" onclick="location.href=\'index.html?room='+code+'&watch=1\'">觀察者模式</button></nav><small>'+(day?'已開市，無法再加入遊玩。':'親自遊玩會列入名冊與成績，開市前才能選。')+'觀察者可切換地圖查看學生，不列入名冊。</small><hr>'
+ const play=me?'<p><button class="gold" onclick="location.href=\'index.html?room='+code+'\'">回到遊戲 · '+esc(me.name)+' →</button></p>':'<p><b>選擇教師模式</b></p><nav>'+(day?'':'<button class="mint" onclick="task(playAsHost)">親自遊玩</button>')+'<button class="mint" onclick="location.href=\'index.html?room='+code+'&watch=1\'">觀察者模式</button></nav><small>'+(day?'已開市，無法再加入遊玩。':'親自遊玩會列入名冊與成績，開市前才能選。')+'觀察者可切換地圖查看學生，不列入名冊。</small><hr>'
  const panel='<section><h3>'+(host?'教師控制台':'我的決策')+'</h3>'+
  (host?play+(live?'<p>全員作答後自動收盤。已作答 ':'<p>已就緒 ')+people.filter(p=>p.ready).length+' / '+people.length+'</p>'+(day<7?'<button class="gold" onclick="advance()" '+(!people.length?'disabled':'')+'>'+(day?'強制收盤':'開始第一天')+'</button>':'班級已結業')+' <button onclick="csv()">匯出 CSV</button>':
  day===7?'答對 '+me.correct+' / 6 題　最終資產 '+portfolio(me).total+' 金':me.ready?'已鎖定，全員作答後自動收盤。':!day?'<button class="gold" onclick="task(()=>act(\'ready\',{answer:0}))">我準備好了</button>':

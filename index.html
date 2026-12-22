@@ -57,7 +57,7 @@ body.watch :is(#hud,#story,#partyBar>.line,#peers,.hint,#dock,#lesson,#ticker,fo
 <header><strong><b>✦</b> 我獨自投資 <small>V3.9</small></strong><div class="line"><button onclick="location.href='class.html'">多人</button><button id="sky" onclick="cycle()" title="切換時段預覽，星夜之後回到自動"></button><button id="sound" onclick="audioPanel()" title="聲音設定（M）"></button><button id="guideBtn" onclick="guide()">玩法</button></div></header>
 <main><article>
 <div id="hud"><button id="role" onclick="talents()"><canvas width="48" height="52" id="avatar" aria-label="旅人"></canvas><span id="badge"></span></button><div id="stats" class="stats"></div></div>
-<div id="story" class="line"></div><div id="watchBar" hidden><div class="line"><b id="watchInfo"></b><span><button id="watchGo" class="go" onclick="hostAdvance()">開始第一天</button> <button onclick="partyLink()">教師控制台</button> <button onclick="leaveRoom()">離開教室</button></span></div><small id="watchMarket"></small><nav id="watchMaps" aria-label="切換觀察地圖"><button onclick="watchCity(0)"></button><button onclick="watchCity(1)"></button><button onclick="watchCity(2)"></button></nav><nav id="watchList" aria-label="學生名單，點選可定位"></nav><small id="watchEmpty"></small></div><div id="partyBar" hidden><div class="line"><b id="squad"></b><span><button onclick="teamSignal(1)">集合</button> <button onclick="teamSignal(2)">求援</button> <button onclick="teamSignal(3)">收到</button> <button onclick="leaveRoom()">離開教室</button></span></div><small id="peers"></small><div id="teamNote"></div></div><div id="stage"><canvas width="480" height="260" id="map" aria-label="星港城地圖，點擊地面移動或點建築拜訪"></canvas></div>
+<div id="story" class="line"></div><div id="watchBar" hidden><div class="line"><span><b id="watchInfo"></b> <button onclick="copyRoom(this)">複製房號</button></span><span><button id="watchGo" class="go" onclick="hostAdvance()">開始第一天</button> <button onclick="partyLink()">教師控制台</button> <button onclick="leaveRoom()">離開教室</button></span></div><small id="watchMarket"></small><nav id="watchMaps" aria-label="切換觀察地圖"><button onclick="watchCity(0)"></button><button onclick="watchCity(1)"></button><button onclick="watchCity(2)"></button></nav><nav id="watchList" aria-label="學生名單，點選可定位"></nav><small id="watchEmpty"></small></div><div id="partyBar" hidden><div class="line"><span><b id="squad"></b> <button onclick="copyRoom(this)">複製房號</button></span><span><button onclick="teamSignal(1)">集合</button> <button onclick="teamSignal(2)">求援</button> <button onclick="teamSignal(3)">收到</button> <button onclick="leaveRoom()">離開教室</button></span></div><small id="peers"></small><div id="teamNote"></div></div><div id="stage"><canvas width="480" height="260" id="map" aria-label="星港城地圖，點擊地面移動或點建築拜訪"></canvas></div>
 <div class="line hint"><span id="status"></span><button onclick="talk()">交談 E</button></div>
 </article>
 <nav id="dock">
@@ -83,7 +83,7 @@ body.watch :is(#hud,#story,#partyBar>.line,#peers,.hint,#dock,#lesson,#ticker,fo
 <label><span>音效音量 <output id="vol1"></output></span><input type="range" min="0" max="100" step="5" data-volume="1"></label>
 <label><span>BGM 音量 <output id="vol2"></output></span><input type="range" min="0" max="100" step="5" data-volume="2"></label>
 <nav><button id="mute" onclick="sound(true)"></button><button onclick="resetVolume()">恢復預設</button></nav><p><small>設定存在這個瀏覽器。按 M 可隨時開啟。</small></p></dialog>
-<script src="config.js"></script><script src="party.js?v=leave"></script><script>
+<script src="config.js"></script><script src="party.js?v=return"></script><script>
 const $=id=>document.getElementById(id),c=$('map').getContext('2d')
 const names=['星芯科技','藍帆航運','晨光能源'],sites=['晶片廠','貨運港','發電站','交易所'],people=['工程師阿芯','船長海叔','站長小晴'],spots=[[90,100],[380,100],[90,220],[380,220]]
 const stories=[
@@ -1144,12 +1144,12 @@ function frame(t){
  capacity.forEach((v,i)=>{let [x,y]=spots[i];box(x-24,y-68,48,4,'#162a43');box(x-24,y-68,Math.round(v*.48),3,tint(v))})
  }
  lighting(t)
- if(online)teamHeroes()
- if(watching){requestAnimationFrame(frame);return}
+ if(watching){teamHeroes();requestAnimationFrame(frame);return}
  path.forEach(([x,y])=>box(x*10-1,y*10,3,3,'#fff0b5'))
  const elapsed=performance.now()-stepAt,progress=Math.min(1,elapsed/65)
  let [x,y]=pos.map((n,i)=>Math.round((previous[i]+(n-previous[i])*progress)*10))
- adventurer(x,y,facing,elapsed<130,stride%2)
+ const drawSelf=()=>adventurer(x,y,facing,elapsed<130,stride%2)
+ if(online)teamHeroes(x,y,drawSelf);else drawSelf()
  box(x-4,y-30,8,3,'#ffff93');box(x-2,y-27,4,2,'#ffcf60')
  if(online)mySignal(x,y)
  requestAnimationFrame(frame)

@@ -18,6 +18,12 @@ async function roomRPC(op,arg={}){
  if(!response.ok||op!=='leave'&&!x.me&&!(watching&&x.host))throw Error(x.message||'請以學生身分加入')
  return x
 }
+async function copyRoom(b){
+ try{await navigator.clipboard.writeText(roomCode)}
+ catch{prompt('無法自動複製，請手動複製房號',roomCode);return}
+ const text=b.textContent;if(text==='✓ 已複製')return
+ b.textContent='✓ 已複製';setTimeout(()=>b.textContent=text,1500)
+}
 const leaveText=host=>'確定離開教室？'+(host?'你是房主：名冊還有人時會隨機移轉房主，沒有人時教室會直接刪除。需要成績請先匯出 CSV。':'你的持股與成績會從名冊移除。')+'開市後無法再加入，此動作無法復原。'
 async function leaveRoom(){
  if(!team||updating||!confirm(leaveText(team.host)))return
@@ -26,6 +32,7 @@ async function leaveRoom(){
  const x=await roomRPC('leave')
  if(!x.left)throw Error('雲端教室尚未支援離開，請稍後再試')
  if(localSlot)for(const k of ['auto','manual'])localStorage.removeItem(localSlot+k)
+ sessionStorage.removeItem('solo.class.last')
  localSlot='';team=null;partyLink()
  }catch(e){warnTeam(e.message);updating=false}
 }
@@ -52,7 +59,7 @@ function trackPeers(x){
  const [town,u,v]=p.loc,w=walkers.get(p.name)
  if(w&&w.city===town&&w.goal[0]===u&&w.goal[1]===v)continue
  const more=w&&w.city===town&&town===city?route(w.goal,u,v):null
- if(!more){walkers.set(p.name,{city:town,goal:[u,v],from:[u,v],trail:[],at:now,pace:85,gap:700,changed:now,face:w?.face||1,steps:0,shift:0});continue}
+ if(!more){walkers.set(p.name,{city:town,goal:[u,v],from:[u,v],trail:[],at:now,pace:85,gap:700,changed:now,face:w?.face||1,steps:0});continue}
  const gap=now-w.changed,part=w.trail.length?Math.min(1,(now-w.at)/w.pace):0
  if(gap<1500)w.gap=w.gap*.6+gap*.4
  w.trail.push(...more);w.goal=[u,v];w.changed=now
@@ -118,25 +125,35 @@ function mySignal(x,y){
  warnTeam(signalSent?'':'訊號沒有送出，請再按一次')
  signalType=0
 }
-function teamHeroes(){
- if(!team)return
- // 站在同一格的人左右錯開，名牌也分層，避免重疊。
- const crowd=new Map(watching?[]:[[String(pos),1]])
- for(const [i,p] of team.people.entries()){
+// 人物依前後位置疊畫，越靠下越前面，同一列時自己在最前。名牌遇到重疊才往上排。
+function teamHeroes(x,y,drawSelf){
+ const figures=drawSelf?[{y,own:1,draw:drawSelf}]:[],labels=[]
+ for(const [i,p] of (team?.people||[]).entries()){
  if(!p.loc||p.name===team.me?.name||team.clock-p.seen>12||p.loc[0]!==city)continue
  const w=walkers.get(p.name)
  if(!w)continue
- const at=walkerAt(w),moving=w.trail.length>0
- const n=moving?0:crowd.get(String(at))||0
- if(!moving)crowd.set(String(at),n+1)
- const aside=Math.ceil(n%9/2)*18*(n%2?1:-1)*(at[0]>35?-1:1)
- w.shift+=(aside-w.shift)*.2
- const x=Math.max(10,Math.min(470,Math.round(at[0]*10+w.shift))),y=Math.round(at[1]*10)
+ const at=walkerAt(w),u=Math.round(at[0]*10),v=Math.round(at[1]*10),moving=w.trail.length>0,focus=p.name===focusName
+ figures.push({y:v,own:0,draw(){
  c.save()
  c.filter='hue-rotate('+(80+67*i)+'deg)'
- adventurer(x,y,w.face,moving,w.steps%2);c.restore()
- if(p.name===focusName){box(x-4,y-24,8,2,'#ffff93');box(x-11,y+1,22,2,'#ffff93')}
- bubble(x,y-36-(watching?n%4*12:0),watching&&p.loc[3]?p.name+' '+calls[p.loc[3]]:calls[p.loc[3]]||p.name,p.loc[3]||p.name===focusName?'#ffd46a':'#73ffcf')
+ adventurer(u,v,w.face,moving,w.steps%2);c.restore()
+ if(focus){box(u-4,v-24,8,2,'#ffff93');box(u-11,v+1,22,2,'#ffff93')}
+ }})
+ labels.push({x:u,y:v-36,text:watching&&p.loc[3]?p.name+' '+calls[p.loc[3]]:calls[p.loc[3]]||p.name,color:p.loc[3]||focus?'#ffd46a':'#73ffcf'})
+ }
+ figures.sort((a,b)=>a.y-b.y||a.own-b.own).forEach(f=>f.draw())
+ // 先保留自己頭上的箭頭與訊號位置。
+ const used=drawSelf?[[x-6,x+6,y-30,y-24]]:[]
+ if(drawSelf&&signalType)used.push([x-32,x+32,Math.max(0,y-44),Math.max(0,y-44)+12])
+ c.font='bold 9px sans-serif'
+ for(const l of labels){
+ const half=c.measureText(l.text).width/2+3,mid=Math.max(half,Math.min(480-half,l.x))
+ let top=Math.max(0,l.y),step=-12
+ for(let n=0;n<40&&used.some(r=>mid-half<r[1]&&mid+half>r[0]&&top<r[3]&&top+12>r[2]);n++){
+ if(top+step<0){step=12;top=l.y+40}else top+=step
+ }
+ used.push([mid-half,mid+half,top,top+12])
+ bubble(l.x,top,l.text,l.color)
  }
 }
 function teamSignal(v){signalType=v;signalUntil=Date.now()+9500;signalSent=false;lastMove='';warnTeam('正在送出「'+calls[v]+'」')}
@@ -217,7 +234,7 @@ function hostAdvance(){
 }
 function waiting(){
  const start=team.host?'<p id="hostCount"></p><button class="go" onclick="hostAdvance()">開始第一天</button>':'已就緒，等待老師開市。'
- modal('<h3>星港集合 · '+team.code+'</h3><p>玩家 '+team.me.name+'，開市後一起探索三城、交易、配送，最後共同挑戰巨龍。</p><p>每人每天可配送一次，支援影響全班行情。按「答題收盤」鎖定交易。全員答題後自動換日。換日會結束未完成的地城與外城挑戰。</p>'+(team.me.ready?start:'<button class="go" onclick="sendTeam(\'ready\',{answer:0},waiting)">我準備好了</button>')+'　'+closeBtn)
+ modal('<h3>星港集合 · '+team.code+' <button onclick="copyRoom(this)">複製房號</button></h3><p>玩家 '+team.me.name+'，開市後一起探索三城、交易、配送，最後共同挑戰巨龍。</p><p>每人每天可配送一次，支援影響全班行情。按「答題收盤」鎖定交易。全員答題後自動換日。換日會結束未完成的地城與外城挑戰。</p>'+(team.me.ready?start:'<button class="go" onclick="sendTeam(\'ready\',{answer:0},waiting)">我準備好了</button>')+'　'+closeBtn)
 }
 function liveDay(){if(!team?.day||team.me.ready||ended||team.day!==d+1){warnTeam('全員作答後自動收盤');return false}return true}
 function partyReady(){
@@ -254,10 +271,12 @@ async function bootParty(){
  const x=await roomRPC('state')
  if(watching){
  if(x.me){location.replace('index.html?room='+roomCode);return}
+ sessionStorage.setItem('solo.class.last',JSON.stringify({code:roomCode,watch:true}))
  charge=0;seen=[9,9,9]
  $('modal').close();applyTeam(x);setInterval(heartbeat,450)
  return
  }
+ sessionStorage.setItem('solo.class.last',JSON.stringify({code:roomCode}))
  localSlot='solo.room.'+roomCode+'.'+x.me.name+'.'
  const s=readSlot('auto')
  if(s&&s.journal.length<=x.history.length)restore(s)
