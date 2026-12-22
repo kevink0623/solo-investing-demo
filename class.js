@@ -12,6 +12,12 @@ async function request(endpoint,data){
  if(token)headers.Authorization=local?token:'Bearer '+token
  const res=await fetch(url+endpoint,{method:'POST',headers,body:JSON.stringify(data)})
  const v=await res.json()
+ if(res.status===401&&sessionStorage.getItem(guestKey)){
+  sessionStorage.removeItem(guestKey);sessionStorage.removeItem(sess);token=null;login()
+  throw Error('訪客登入已逾時，請重新加入尚未開局的教室。')
+ }
+ if(!res.ok&&res.status===429)throw Error('目前登入人數較多，請稍後再試或使用信箱登入。')
+ if(!res.ok&&v.error_code==='anonymous_provider_disabled')throw Error('訪客登入尚未開放，請先使用信箱登入。')
  if(!res.ok)throw Error(v.message||v.error_description||v.msg||'請重新登入')
  return v
 }
@@ -21,11 +27,40 @@ async function task(f){
  busy=true;info('')
  try{await f()}catch(e){info(e.message)}finally{busy=false}
 }
+const guestKey='solo.class.guest'
+const guestHint='訪客身分只在此分頁有效。關閉分頁、登出或登入逾時後，可能無法回到原教室。'
+function guestForm(){
+ $('who').innerHTML=token?'<button onclick="logout()">訪客登出</button>':'<button onclick="login()">返回登入</button>'
+ show('<section><small>星港學院　/　訪客登入</small><h1>加入多人教室</h1><p>'+guestHint+'</p>'+
+ '<form onsubmit="event.preventDefault();task(guestJoin)"><input id="code" placeholder="8 碼房號" aria-label="房號" pattern="[A-Fa-f0-9]{8}" maxlength="8" required><input id="nick" placeholder="暱稱（勿用真名）" aria-label="暱稱" maxlength="12" required><button class="gold">以訪客身分加入</button></form></section>')
+ $('code').focus()
+}
+async function guestJoin(){
+ if(!/^[a-zA-Z0-9一-龥_-]{1,12}$/.test($('nick').value.trim()))throw Error('暱稱限中英文字、數字、底線或連字號。')
+ if(!token){
+  if(local){
+   const response=await fetch('/guest?anonymous=1',{method:'POST'})
+   if(!response.ok)throw Error('本機教室尚未支援訪客，請先確認測試服務版本。')
+   token=await response.text()
+  }
+  else{
+   const a=await request('/auth/v1/signup',{data:{}})
+   if(!a.access_token||!a.user?.is_anonymous)throw Error('無法建立訪客身分，請改用信箱登入。')
+   token=a.access_token
+  }
+  sessionStorage.setItem(guestKey,'1')
+  sessionStorage.setItem(sess,token)
+  $('who').innerHTML='<button onclick="logout()">訪客登出</button>'
+ }
+ await join()
+}
 function login(){
  $('who').innerHTML=''
- show('<section><small>星港學院　/　帳號中心</small><h1>雲端存檔與班級市場</h1><p>輸入房號後直接進入 RPG 世界，和同學一起探索、交易與守城。</p>'+
+ show('<div class="grid"><section><small>星港學院　/　免註冊</small><h1>快速體驗</h1><p>有房號？用暱稱和同學一起交易、守城。</p>'+
+ (local||url&&key?'<button class="mint" onclick="guestForm()">訪客登入 · 加入多人教室</button>':'')+
+ '<hr><a href="index.html">單人冒險 →</a><p><small>直接遊玩，沿用這個瀏覽器的單人進度。</small></p></section><section><h2>帳號登入</h2><p>開房、加入教室或同步雲端存檔。</p>'+
  (local?'<p>本機模擬 · 每個新分頁可建立獨立身分。重啟伺服器會清空模擬資料。</p><button class="gold" onclick="task(auth)">建立測試身分</button>':!url||!key?'<b>尚未連接 Supabase。單人遊戲仍可正常使用。</b>':
- '<form onsubmit="event.preventDefault();task(auth)"><input type="email" placeholder="電子信箱" id="email" required><input type="password" placeholder="密碼" id="pw" minlength="8" required><button class="gold">登入</button><button type="button" onclick="task(()=>auth(true))">註冊新帳號</button></form>')+'</section>')
+ '<form onsubmit="event.preventDefault();task(auth)"><input type="email" placeholder="電子信箱" id="email" required><input type="password" placeholder="密碼" id="pw" minlength="8" required><button class="gold">登入</button><button type="button" onclick="task(()=>auth(true))">註冊新帳號</button></form>')+'</section></div>')
 }
 async function auth(signup=false){
  if(local)token=await (await fetch('/guest',{method:'POST'})).text()
@@ -38,10 +73,16 @@ async function auth(signup=false){
  }
  sessionStorage.setItem(sess,token);await lobby()
 }
-function logout(){sessionStorage.removeItem(sess);location.reload()}
+function logout(){sessionStorage.removeItem(guestKey);sessionStorage.removeItem(sess);location.reload()}
 async function lobby(){
  active='';room=null;job++
  $('who').innerHTML='<button onclick="logout()">登出</button>'
+ if(sessionStorage.getItem(guestKey)){
+  guestForm()
+  const rooms=await rpc('rooms')
+  if(rooms.length)$('app').insertAdjacentHTML('beforeend','<section><h3>回到我的教室</h3>'+rooms.map(x=>'<p><a href="index.html?room='+x.code+'">'+x.code+' · '+dayName(x.day)+'</a></p>').join('')+'</section>')
+  return
+ }
  const rooms=await rpc('rooms')
  remote=await rpc('load');revision=remote.rev
  const f=JSON.parse(localStorage.getItem(saveKey)||'null')
