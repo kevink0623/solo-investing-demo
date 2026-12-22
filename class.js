@@ -30,7 +30,9 @@ function login(){
 async function auth(signup=false){
  if(local)token=await (await fetch('/guest',{method:'POST'})).text()
  else{
- const a=await request(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{email:$('email').value.trim(),password:$('pw').value})
+ // 跨站請求的 Referer 可能只有網域，須明確保留 GitHub Pages 專案路徑。
+ const signupPath='/auth/v1/signup?redirect_to='+encodeURIComponent(new URL('class.html',location.href).href)
+ const a=await request(signup?signupPath:'/auth/v1/token?grant_type=password',{email:$('email').value.trim(),password:$('pw').value})
  if(!a.access_token){info('請至信箱完成驗證，然後回來登入。');return}
  token=a.access_token
  }
@@ -122,5 +124,17 @@ function csv(){
  const blob=new Blob(['\ufeff'+data.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'})
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='class-'+room.code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
+function signupNotice(){
+ const params=new URLSearchParams(location.hash.slice(1))
+ const failed=params.has('error')||params.has('error_code')
+ if(!failed&&!params.has('access_token')&&!params.has('refresh_token'))return ''
+ // 驗證信只用來確認信箱，不以網址中的憑證切換帳號。
+ history.replaceState(history.state,'',location.pathname+location.search)
+ if(failed)return '驗證連結已失效或無法使用。若已驗證，請直接登入。'
+ if(params.get('type')==='signup'&&params.get('access_token'))return '信箱驗證成功，請登入遊戲。'
+ return '請使用信箱和密碼登入遊戲。'
+}
+const notice=signupNotice()
 if(location.protocol==='file:')show('<section>教室需要伺服器。請從專案根目錄執行 npm run classroom，再開啟 http://127.0.0.1:4180/class.html。</section>')
-else if(token)task(lobby);else login()
+else if(token)task(lobby)
+else {login();if(notice)info(notice)}
