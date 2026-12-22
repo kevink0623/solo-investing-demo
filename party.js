@@ -15,8 +15,19 @@ async function roomRPC(op,arg={}){
  if(!sim&&!url)throw Error('尚未連接雲端教室')
  const response=await fetch(sim?'/rpc':url+'/rest/v1/rpc/solo_api',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:sim?auth:'Bearer '+auth},body:JSON.stringify({op,arg:{code:roomCode,day:team?.day,...arg}}),signal:AbortSignal.timeout(9000)})
  const x=await response.json()
- if(!response.ok||!x.me&&!(watching&&x.host))throw Error(x.message||'請以學生身分加入')
+ if(!response.ok||op!=='leave'&&!x.me&&!(watching&&x.host))throw Error(x.message||'請以學生身分加入')
  return x
+}
+const leaveText=host=>'確定離開教室？'+(host?'你是房主：名冊還有人時會隨機移轉房主，沒有人時教室會直接刪除。需要成績請先匯出 CSV。':'你的持股與成績會從名冊移除。')+'開市後無法再加入，此動作無法復原。'
+async function leaveRoom(){
+ if(!team||updating||!confirm(leaveText(team.host)))return
+ updating=true;generation++
+ try{
+ const x=await roomRPC('leave')
+ if(!x.left)throw Error('雲端教室尚未支援離開，請稍後再試')
+ if(localSlot)for(const k of ['auto','manual'])localStorage.removeItem(localSlot+k)
+ localSlot='';team=null;partyLink()
+ }catch(e){warnTeam(e.message);updating=false}
 }
 function warnTeam(msg){$('teamNote').textContent=msg}
 function teamHUD(){
@@ -162,8 +173,9 @@ function applyTeam(x){
  if(watching)return watchTeam(x)
  const prev=team;team=x
  trackPeers(x)
+ if(prev&&!prev.host&&x.host)warnTeam('原房主已離開，你成為新房主，可以開市或收盤。')
  if(!x.day){
- if(!prev||prev.me.ready!==x.me.ready)waiting()
+ if(!prev||prev.me.ready!==x.me.ready||prev.host!==x.host)waiting()
  teamHUD();return
  }
  if(!prev?.day&&$('modal').open)$('modal').close()

@@ -50,13 +50,14 @@ kbd{font-size:11px;color:#afc2dc;border:1px solid #526687;padding:1px 4px;border
 #story{padding:5px 12px;background:#212940;border-top:1px solid #3b465f}#story button{font-size:14px;padding:5px 9px;color:#ffda83}#story small{flex:1} .boss{text-align:center;background:linear-gradient(#38254f,#192037);padding:12px;border-radius:10px}.boss canvas{display:block;width:72%;image-rendering:pixelated;margin:auto}.boss meter{display:block;width:100%;height:18px} @media(max-width:600px){#story small{font-size:11px}#story button{font-size:12px;white-space:nowrap}} @media(max-width:660px){#story{flex-wrap:wrap}#story small{order:4;flex-basis:100%}}dialog:has(.duel){width:min(96vw,820px);max-height:96dvh;background:#10192e;border:2px solid #586589;padding:15px 20px}dialog:has(.duel)::backdrop{background:#05091af5}#beast{display:block;margin:9px auto;width:100%;max-height:37vh;object-fit:contain;image-rendering:pixelated}.gauge{background:#352238;height:8px;margin:7px 0;border-radius:6px;overflow:hidden}.gauge i{height:100%;display:block;background:linear-gradient(90deg,#ef6271,#ffbb7b)}.prize{padding:12px;margin:10px 0;color:#ffe698;background:#493425;border:1px solid #ce984d;border-radius:8px}dialog:has(.duel) button:disabled{opacity:.65}.tabs33{margin:12px 0}.path33{display:block;text-align:left;width:100%;margin:10px 0;padding:13px;border-left:4px solid #b290ff}.path33 small,.path33 span{display:block;margin-top:5px;font-weight:400}.path33 span{color:#ffcf83}.cave33{display:flex;align-items:center;justify-content:space-around;background:linear-gradient(175deg,#48306d,#18182e);padding:20px 6px;border-radius:10px;margin:12px 0}.cave33 span{background:#17152b;border:2px solid #685899;width:36px;text-align:center;padding:3px;border-radius:8px}.cave33 .now33{border-color:#ffdb77;color:#ffdb77;box-shadow:0 0 16px #ffc56766}.cave33 .past33{color:#63e3b4}progress{width:100%;accent-color:#71dbc7}#story{flex-wrap:wrap}@media(max-width:650px){#story button{font-size:11px;padding:5px}#story{gap:4px;padding:6px}}body:is([data-intro="0"],[data-intro="1"],[data-intro="2"]) #story button[onclick="open33()"],body:is([data-intro="0"],[data-intro="1"]) #story button[onclick="guild()"],body[data-intro="0"] #dock button[onclick="panel(3)"],body[data-intro="0"] #dock button[onclick="panel(1)"]{display:none}
 #lesson{color:#b8ece4;font-size:14px;margin:6px 0}#lesson button{padding:5px 9px;margin-right:8px}
 #partyBar{padding:6px 12px;background:#123343}#partyBar button{padding:4px 7px;font-size:13px}#teamNote{color:#ffd789}body.multi #story button:last-child,body.multi #back{display:none}
-#watchBar{padding:8px 12px;background:#123343}#watchBar nav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#watchBar button{padding:5px 9px;font-size:13px}#watchList{max-height:88px;overflow:auto}#watchList button{flex:none}#watchBar .sel{border-color:#ffd46a;color:#ffd46a}
+#audio label{display:block;margin:14px 0}#audio label span{display:flex;justify-content:space-between}#audio input{padding:0;min-height:30px}
+#watchBar{padding:8px 12px;background:#123343}#watchBar nav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#watchBar button{padding:5px 9px;font-size:13px}#watchList{max-height:88px;overflow:auto}#watchList button{flex:none}body.watch #teamNote:empty{display:none}#watchBar .sel{border-color:#ffd46a;color:#ffd46a}
 body.watch :is(#hud,#story,#partyBar>.line,#peers,.hint,#dock,#lesson,#ticker,footer,#guideBtn){display:none}body.watch #map{cursor:default}
 </style>
-<header><strong><b>✦</b> 我獨自投資 <small>V3.9</small></strong><div class="line"><button onclick="location.href='class.html'">多人</button><button id="sky" onclick="cycle()" title="切換時段預覽，星夜之後回到自動"></button><button id="sound" onclick="sound(true)"></button><button id="guideBtn" onclick="guide()">玩法</button></div></header>
+<header><strong><b>✦</b> 我獨自投資 <small>V3.9</small></strong><div class="line"><button onclick="location.href='class.html'">多人</button><button id="sky" onclick="cycle()" title="切換時段預覽，星夜之後回到自動"></button><button id="sound" onclick="audioPanel()" title="聲音設定（M）"></button><button id="guideBtn" onclick="guide()">玩法</button></div></header>
 <main><article>
 <div id="hud"><button id="role" onclick="talents()"><canvas width="48" height="52" id="avatar" aria-label="旅人"></canvas><span id="badge"></span></button><div id="stats" class="stats"></div></div>
-<div id="story" class="line"></div><div id="watchBar" hidden><div class="line"><b id="watchInfo"></b><span><button id="watchGo" class="go" onclick="hostAdvance()">開始第一天</button> <button onclick="partyLink()">教師控制台</button></span></div><small id="watchMarket"></small><nav id="watchMaps" aria-label="切換觀察地圖"><button onclick="watchCity(0)"></button><button onclick="watchCity(1)"></button><button onclick="watchCity(2)"></button></nav><nav id="watchList" aria-label="學生名單，點選可定位"></nav><small id="watchEmpty"></small></div><div id="partyBar" hidden><div class="line"><b id="squad"></b><span><button onclick="teamSignal(1)">集合</button> <button onclick="teamSignal(2)">求援</button> <button onclick="teamSignal(3)">收到</button></span></div><small id="peers"></small><div id="teamNote"></div></div><div id="stage"><canvas width="480" height="260" id="map" aria-label="星港城地圖，點擊地面移動或點建築拜訪"></canvas></div>
+<div id="story" class="line"></div><div id="watchBar" hidden><div class="line"><b id="watchInfo"></b><span><button id="watchGo" class="go" onclick="hostAdvance()">開始第一天</button> <button onclick="partyLink()">教師控制台</button> <button onclick="leaveRoom()">離開教室</button></span></div><small id="watchMarket"></small><nav id="watchMaps" aria-label="切換觀察地圖"><button onclick="watchCity(0)"></button><button onclick="watchCity(1)"></button><button onclick="watchCity(2)"></button></nav><nav id="watchList" aria-label="學生名單，點選可定位"></nav><small id="watchEmpty"></small></div><div id="partyBar" hidden><div class="line"><b id="squad"></b><span><button onclick="teamSignal(1)">集合</button> <button onclick="teamSignal(2)">求援</button> <button onclick="teamSignal(3)">收到</button> <button onclick="leaveRoom()">離開教室</button></span></div><small id="peers"></small><div id="teamNote"></div></div><div id="stage"><canvas width="480" height="260" id="map" aria-label="星港城地圖，點擊地面移動或點建築拜訪"></canvas></div>
 <div class="line hint"><span id="status"></span><button onclick="talk()">交談 E</button></div>
 </article>
 <nav id="dock">
@@ -77,7 +78,12 @@ body.watch :is(#hud,#story,#partyBar>.line,#peers,.hint,#dock,#lesson,#ticker,fo
 <section><div id="lounge"></div><div id="crowd"></div></section>
 </dialog>
 <dialog id="modal"></dialog>
-<script src="config.js"></script><script src="party.js?v=observer"></script><script>
+<dialog id="audio" aria-labelledby="audioTitle"><div class="line"><b id="audioTitle">♪ 聲音設定</b><button onclick="$('audio').close()" aria-label="關閉聲音設定">✕</button></div>
+<label><span>主音量 <output id="vol0"></output></span><input type="range" min="0" max="100" step="5" data-volume="0"></label>
+<label><span>音效音量 <output id="vol1"></output></span><input type="range" min="0" max="100" step="5" data-volume="1"></label>
+<label><span>BGM 音量 <output id="vol2"></output></span><input type="range" min="0" max="100" step="5" data-volume="2"></label>
+<nav><button id="mute" onclick="sound(true)"></button><button onclick="resetVolume()">恢復預設</button></nav><p><small>設定存在這個瀏覽器。按 M 可隨時開啟。</small></p></dialog>
+<script src="config.js"></script><script src="party.js?v=leave"></script><script>
 const $=id=>document.getElementById(id),c=$('map').getContext('2d')
 const names=['星芯科技','藍帆航運','晨光能源'],sites=['晶片廠','貨運港','發電站','交易所'],people=['工程師阿芯','船長海叔','站長小晴'],spots=[[90,100],[380,100],[90,220],[380,220]]
 const stories=[
@@ -93,27 +99,100 @@ const rand=n=>Math.floor(Math.random()*n),pool=stories.slice(),days=Array.from({
  let s=pool.splice(rand(pool.length),1)[0];return {s,r:s[4].map(x=>x+rand(13)-6)}})
 let d=0,cash=1000,qty=[0,0,0],cost=[0,0,0],prices=[[92,96,93,101,97,100],[54,52,58,55,59,60],[45,41,39,43,42,40]],choice=0,seen=[],saved,rewound=false,notes=[],pos=[23,11],path=[],target=-1,ended=false
 const price=i=>prices[i].at(-1),total=()=>cash+qty.reduce((a,n,i)=>a+n*price(i),0),signed=v=>(v>0?'+':'')+v,paint=v=>'<span class="'+(v>0?'up':v<0?'down':'')+'">'+signed(v)+'</span>'
-let audioCtx,muted=false
+let audioCtx,muted=false,buses=null,song=null
+const defaultVolumes=[80,100,60],volumes=defaultVolumes.slice()
+try{const v=JSON.parse(localStorage.getItem('solo.audio'));if(Array.isArray(v))volumes.forEach((_,i)=>{if(Number.isFinite(v[i]))volumes[i]=Math.max(0,Math.min(100,v[i]))})}catch{}
 try{muted=localStorage.getItem('soloMuted')==='yes'}catch{}
 function unlock(){
  if(muted||!window.AudioContext)return
- try{audioCtx??=new AudioContext();if(audioCtx.state==='suspended')audioCtx.resume()}catch{}
+ try{
+ if(!audioCtx){
+ audioCtx=new AudioContext()
+ buses=[0,1,2].map(()=>audioCtx.createGain())
+ buses[1].connect(buses[0]);buses[2].connect(buses[0]);buses[0].connect(audioCtx.destination)
+ applyVolume(true)
+ }
+ if(audioCtx.state==='suspended'&&!document.hidden)audioCtx.resume().catch(()=>{})
+ }catch{}
+}
+// 三個音量依序為主音量、音效、BGM。平方曲線讓滑桿的變化較接近聽感。
+function applyVolume(now){
+ if(!buses)return
+ buses.forEach((g,i)=>{
+ const v=i===0&&muted?0:(volumes[i]/100)**2
+ if(now)g.gain.value=v
+ else g.gain.setTargetAtTime(v,audioCtx.currentTime,.03)
+ })
 }
 addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true)
 function chime(notes,volume=.042,length=.13,type='triangle'){
- if(muted||!audioCtx)return
+ if(muted||!audioCtx||document.hidden)return
  notes.forEach((hz,i)=>{
  const t=audioCtx.currentTime+i*length*.73,o=audioCtx.createOscillator(),g=audioCtx.createGain()
  o.type=type;o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+length)
- o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+length+.01)
+ o.connect(g).connect(buses[1]);o.start(t);o.stop(t+length+.01)
  })
 }
 function sound(change=false){
  if(change){muted=!muted;try{localStorage.setItem('soloMuted',muted?'yes':'no')}catch{}
- if(!muted){unlock();chime([523,784])}}
- $('sound').textContent=muted?'音效 關':'音效 開';$('sound').setAttribute('aria-pressed',String(!muted))
+ applyVolume();if(!muted){unlock();chime([523,784])}}
+ $('sound').textContent=muted?'♪ 靜音':'♪ 聲音'
+ $('mute').textContent=muted?'取消靜音':'全部靜音';$('mute').setAttribute('aria-pressed',String(muted))
 }
+function showVolume(){document.querySelectorAll('[data-volume]').forEach((e,i)=>{e.value=volumes[i];$('vol'+i).textContent=volumes[i]+'%'})}
+function saveVolume(){try{localStorage.setItem('solo.audio',JSON.stringify(volumes))}catch{}}
+function resetVolume(){defaultVolumes.forEach((v,i)=>volumes[i]=v);saveVolume();showVolume();applyVolume();if(muted)sound(true)}
+function audioPanel(){stopKeys();showVolume();if(!$('audio').open)$('audio').showModal()}
+document.querySelectorAll('[data-volume]').forEach((e,i)=>{
+ e.oninput=()=>{volumes[i]=Number(e.value);$('vol'+i).textContent=volumes[i]+'%';applyVolume()}
+ e.onchange=()=>{saveVolume();if(i<2)chime([523,784])}
+})
 sound()
+
+// 原創配樂，全部即時合成。旋律每字為一個八分音符：數字是音階級數，- 延音，. 休止。
+const songs=[
+ {bpm:104,root:72,scale:[0,2,4,5,7,9,11],chords:'05340234',lead:'4-2-4-5-7-5-4-2-3-357-5-4---1-2-4-2-4-7-6-4-2-4-5-431-3-1-2-4---',gain:.05},
+ {bpm:96,root:69,scale:[0,2,3,5,7,8,10],chords:'00650360',lead:'0-2-4---4-5-4-2-6-4-3-1-2---0---7-6-4---5-3-5-7-6-4-3-1-0-------',gain:.05},
+ {bpm:80,root:65,scale:[0,2,4,6,7,9,11],chords:'01015410',lead:'4---6---8---5---7---4---3-----1-9---7-6-8---6---5---3---4-------',gain:.045},
+ {bpm:138,root:62,scale:[0,2,3,5,7,8,10],chords:'00560034',lead:'0-0-2-3-4-3-2-0-5-5-7-5-6-6-8-6-7-7-6-4-7-4-2-0-3-5-7-5-4-6-8---',gain:.05,drums:true}]
+function songNow(){return $('modal').open&&$('modal').querySelector('.duel')||watching&&team?.day===7?3:city}
+function tone(at,midi,length,volume,type){
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain()
+ o.type=type;o.frequency.value=440*2**((midi-69)/12)
+ g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.015);g.gain.exponentialRampToValueAtTime(.0001,at+length)
+ o.connect(g).connect(song.out);o.start(at);o.stop(at+length+.02)
+ return o
+}
+function playStep(at,n){
+ const s=songs[song.id],unit=30/s.bpm,bar=n>>3,beat=n%8,chord=Number(s.chords[bar])
+ const note=k=>s.root+12*Math.floor(k/7)+s.scale[k%7]
+ const k=s.lead[n]
+ if(k>='0'&&k<='9'){
+ let hold=1;while(s.lead[n+hold]==='-')hold++
+ tone(at,note(Number(k)),unit*Math.min(hold,6)*.95,s.gain,'square')
+ }
+ if(beat%4===0)tone(at,note(chord)-24,unit*3.4,.11,'triangle')
+ if(beat%2)tone(at,note(chord+[2,4,7,4][beat>>1])-12,unit*1.3,.045,'triangle')
+ if(s.drums&&beat%2===0)tone(at,57,.12,.12,'sine').frequency.exponentialRampToValueAtTime(45,at+.1)
+}
+setInterval(()=>{
+ if(!audioCtx||audioCtx.state!=='running'||document.hidden)return
+ const id=muted||!volumes[0]||!volumes[2]?-1:songNow(),now=audioCtx.currentTime
+ if(song&&song.id!==id){song.fade.gain.setTargetAtTime(0,now,.15);const old=song.fade;setTimeout(()=>old.disconnect(),1500);song=null}
+ if(id<0)return
+ if(!song){
+ const out=audioCtx.createBiquadFilter(),g=audioCtx.createGain()
+ out.type='lowpass';out.frequency.value=2200;out.connect(g).connect(buses[2]);g.gain.value=1
+ song={id,out,fade:g,step:0,at:now+.25}
+ }
+ // 分頁卡住後從現在接續，不補播錯過的音符。
+ if(song.at<now)song.at=now+.05
+ while(song.at<now+.4){playStep(song.at,song.step);song.at+=30/songs[id].bpm;song.step=(song.step+1)%64}
+},100)
+document.addEventListener('visibilitychange',()=>{
+ if(!audioCtx)return
+ if(document.hidden)audioCtx.suspend().catch(()=>{});else if(!muted)unlock()
+})
 const palette=[
  ['#282243','#7968be','#ab93ff'],['#19273b','#385982','#8fd7ff'],['#772e31','#dc5934','#ffa35c'],
  ['#174452','#278a87','#8fe5b1'],['#434153','#a4a1ad','#f6d499'],['#392752','#955492','#ff93b8'],
@@ -502,7 +581,7 @@ function drop(b,i){
 }
 function battlefield(b){
  const i=b.i??2,max=i===2?100:60,hp=b.enemy??b.dragon,angry=fury(b)&&hp>0
- return '<div class="duel"><div class="line"><b>'+zones[i]+'</b><small>回合 '+(online&&i===2?b.round+1:Math.min(i===2?6:4,(b.round??b.n)+1)+' / '+(i===2?6:4))+'</small></div><canvas width="400" height="136" id="beast"></canvas><div class="line"><span>◆ 城防 '+b.hp+'</span><b>'+(bosses[i]||'泡沫巨龍')+'　'+hp+' / '+max+'</b></div><div class="gauge"><i style="width:'+100*hp/max+'%"></i></div><small>'+(hp===0?'戰鬥結束':online&&i===2?'全班共用城防 · 每次出招後更新題目':angry?'Ⅱ　'+phases[i]:'Ⅰ　半血後進入第二階段')+(i===2?'　✦ 星印 × '+sealCount():'')+'</small></div>'+(b.prize?'<div class="prize">✧ 戰利品已入袋　'+b.prize+'</div>':'')
+ return '<div class="duel"><div class="line"><b>'+zones[i]+'</b><small>回合 '+(online&&i===2?b.round+1:Math.min(i===2?6:4,(b.round??b.n)+1)+' / '+(i===2?6:4))+'</small><button onclick="audioPanel()" aria-label="聲音設定">♪</button></div><canvas width="400" height="136" id="beast"></canvas><div class="line"><span>◆ 城防 '+b.hp+'</span><b>'+(bosses[i]||'泡沫巨龍')+'　'+hp+' / '+max+'</b></div><div class="gauge"><i style="width:'+100*hp/max+'%"></i></div><small>'+(hp===0?'戰鬥結束':online&&i===2?'全班共用城防 · 每次出招後更新題目':angry?'Ⅱ　'+phases[i]:'Ⅰ　半血後進入第二階段')+(i===2?'　✦ 星印 × '+sealCount():'')+'</small></div>'+(b.prize?'<div class="prize">✧ 戰利品已入袋　'+b.prize+'</div>':'')
 }
 function animateFight(b,fx){
  const el=$('beast'),g=el.getContext('2d'),i=b.i??2,angry=fury(b),start=performance.now()
@@ -962,7 +1041,11 @@ function advance(){
  if(free(x,y))step([x,y])
 }
 addEventListener('keydown',e=>{
- if($('modal').open||$('drawer').open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
+ if(e.key.toLowerCase()==='m'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&!e.target.matches?.('input:not([type=range]),textarea,select')){
+ if($('audio').open)$('audio').close();else audioPanel()
+ return
+ }
+ if($('audio').open||$('modal').open||$('drawer').open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
  const k=e.key.toLowerCase()
  if(watching){if(/^[1-3]$/.test(k))watchCity(Number(k)-1);return}
  if(e.repeat){if(Object.hasOwn(keys,k))e.preventDefault();return}
