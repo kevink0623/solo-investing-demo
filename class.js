@@ -10,12 +10,16 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 async function request(endpoint,data){
  const headers={'Content-Type':'application/json',apikey:key}
  if(token)headers.Authorization=local?token:'Bearer '+token
- const res=await fetch(url+endpoint,{method:'POST',headers,body:JSON.stringify(data)})
- const v=await res.json()
- if(res.status===401&&sessionStorage.getItem(guestKey)){
+ const signal=['state','pulse'].includes(data?.op)?AbortSignal.timeout(9000):undefined
+ const res=await fetch(url+endpoint,{method:'POST',headers,body:JSON.stringify(data),signal})
+ if(res.status===401&&data?.op){
+  const message=roomProblem('登入驗證失敗')
+  active='';room=null;job++
   sessionStorage.removeItem(guestKey);sessionStorage.removeItem(sess);token=null;login()
-  throw Error('訪客登入已逾時，請重新加入尚未開局的教室。')
+  info(message)
+  throw Error(message)
  }
+ const v=await res.json()
  if(!res.ok&&res.status===429)throw Error('目前登入人數較多，請稍後再試或使用信箱登入。')
  if(!res.ok&&v.error_code==='anonymous_provider_disabled')throw Error('訪客登入尚未開放，請先使用信箱登入。')
  if(!res.ok)throw Error(v.message||v.error_description||v.msg||'請重新登入')
@@ -25,7 +29,7 @@ const rpc=(op,arg={})=>request(local?'/rpc':'/rest/v1/rpc/solo_api',{op,arg})
 async function task(f){
  if(busy)return
  busy=true;info('')
- try{await f()}catch(e){info(e.message)}finally{busy=false}
+ try{await f()}catch(e){info(roomProblem(e.message)||e.message)}finally{busy=false}
 }
 const guestKey='solo.class.guest'
 const guestHint='訪客身分只在此分頁有效。關閉分頁、登出或登入逾時後，可能無法回到原教室。'
@@ -92,7 +96,7 @@ async function lobby(){
  remote=await rpc('load');revision=remote.rev
  const f=JSON.parse(localStorage.getItem(saveKey)||'null')
  show('<h2>星港教室</h2>'+returnBanner(rooms)+'<div class="grid"><section><h3>加入市場</h3><form onsubmit="event.preventDefault();task(join)"><input id="code" maxlength="8" placeholder="8 碼房號" required><input id="nick" placeholder="暱稱（勿用真名）" maxlength="12" required><button class="gold">加入教室</button></form><hr><button onclick="task(()=>enter(\'create\'))">＋ 教師開房</button></section>'+
- '<section><h3>單人冒險 · 跨裝置存檔</h3><p>本機　'+describe(f)+'</p><p>遠端　'+describe(remote.data)+'</p><small>手動同步。上傳前請確認這是你的本機進度。共用電腦上的本機檔不會因登出而刪除。</small><hr><nav><button '+(!f?'disabled':'')+' onclick="task(upload)">上傳進度</button><button '+(!revision?'disabled':'')+' onclick="download()">讀取遠端</button></nav></section></div><br><section><h3>我的教室</h3>'+rooms.map(x=>'<p><button onclick="task(()=>enter(\'state\',{code:\''+x.code+'\'}))">'+x.code+' · '+(x.host?'教師':'學生')+' · '+dayName(x.day)+'</button> '+(x.host?'<button class="mint" onclick="task(()=>rejoin(\''+x.code+'\'))">回到遊戲</button> ':'')+leaveButton(x)+'</p>').join('')+'</section>')
+ '<section><h3>單人冒險 · 跨裝置存檔</h3><p>本機　'+describe(f)+'</p><p>遠端　'+describe(remote.data)+'</p><small>手動同步。上傳前請確認這是你的本機進度。共用電腦上的本機檔不會因登出而刪除。</small><hr><nav><button '+(!f?'disabled':'')+' onclick="task(upload)">上傳進度</button><button '+(!revision?'disabled':'')+' onclick="download()">讀取遠端</button></nav></section></div><br><section><h3>我的教室</h3>'+rooms.map(x=>'<p><button onclick="task(()=>enter(\'state\',{code:\''+x.code+'\'}))">'+x.code+' · '+(x.host?'教師':x.teacher?'原房主':'學生')+' · '+dayName(x.day)+'</button> '+(x.host||x.teacher?'<button class="mint" onclick="task(()=>rejoin(\''+x.code+'\'))">回到遊戲</button> ':'')+leaveButton(x)+'</p>').join('')+'</section>')
 }
 async function copyCode(b,code){
  try{await navigator.clipboard.writeText(code)}
@@ -115,7 +119,7 @@ async function rejoin(code){
 }
 const leaveButton=x=>'<button title="離開教室" onclick="task(()=>leave(\''+x.code+'\','+!!x.host+'))">離開</button>'
 async function leave(code,host){
- if(!confirm('確定離開教室 '+code+'？'+(host?'你是房主：名冊還有人時會隨機移轉房主，沒有人時教室會直接刪除。需要成績請先匯出 CSV。':'你的持股與成績會從名冊移除。')+'開市後無法再加入，此動作無法復原。'))return
+ if(!confirm(roomLeaveText(code,host)))return
  const x=await rpc('leave',{code})
  if(!x.left)throw Error('雲端教室尚未支援離開，請稍後再試。')
  if(lastRoom().code===code)sessionStorage.removeItem(lastKey)
@@ -135,10 +139,14 @@ function download(){
  localStorage.setItem(saveKey,JSON.stringify(remote.data));location.href='index.html'
 }
 const dayName=d=>d===0?'等待開市':d>6?'已結業':'第 '+d+' 天'
-async function join(){await enter('join',{code:$('code').value,name:$('nick').value})}
+async function join(){
+ const code=$('code').value.trim()
+ if(!/^[a-f0-9]{8}$/i.test(code))throw Error('請確認房號為 8 碼，僅使用 0–9 和 A–F。')
+ await enter('join',{code,name:$('nick').value})
+}
 async function enter(op,arg){
  const x=await rpc(op,arg)
- if(!x.host){location.href='index.html?room='+x.code;return}
+ if(!x.host&&!x.canReclaim){location.href='index.html?room='+x.code;return}
  active=x.code;job++;draw(x)
 }
 async function playAsHost(){
@@ -153,14 +161,37 @@ async function act(op,arg={}){
  const x=await rpc(op,{code:active,day:room.day,...arg})
  if(ticket===job)draw(x)
 }
+let polling=null,connectionNote=''
+function connection(s){
+ if(s||$('note').textContent===connectionNote)info(s)
+ connectionNote=s
+}
 setInterval(async()=>{
- if(!active||busy||document.hidden)return
- const ticket=++job
+ if(!active||busy||document.hidden||polling===job)return
+ const ticket=job
+ polling=ticket
  try{
  const x=await rpc('state',{code:active})
- if(ticket===job)draw(x)
- }catch(e){if(ticket===job)info(e.message)}
+ if(ticket===job){connection('');draw(x)}
+ }catch(e){
+  if(ticket!==job)return
+  if(roomProblem(e.message)){const msg=roomProblem(e.message,room?.day);await task(lobby);info(msg)}
+  else connection('同步中斷，將自動重試。'+e.message)
+ }finally{if(polling===ticket)polling=null}
 },2000)
+setInterval(async()=>{
+ if(!active||!room?.host)return
+ const ticket=job
+ try{await rpc('pulse',{code:active})}
+ catch(e){if(ticket===job)connection('房主連線中斷，將自動重試。'+e.message)}
+},20000)
+function reclaim(){
+ if(confirm('確定取回房主權限？目前房主會變回一般玩家，代理需重新指定。'))task(()=>act('reclaim'))
+}
+function delegate(){
+ const name=prompt('輸入名冊中的暱稱。失聯兩分鐘後，代理可接管房主並查看全班成績。留空取消指定。',room.deputy||'')
+ if(name!==null)task(()=>act('delegate',{name:name.trim()}))
+}
 
 function portfolio(p){
  const vals=p.q.map((q,i)=>q*room.prices[i]),total=p.cash+vals.reduce((a,b)=>a+b,0)
@@ -181,27 +212,29 @@ function draw(x){
  const inputs=[0,1,2].map(i=>same&&$('qty'+i)?$('qty'+i).value:'1')
  const focus=document.activeElement?.id
  room=x
- const {code,day,host,prices,people,me,history}=x,live=day>0&&day<7,completed=history.length
+ const {code,day,host,prices,people,me,history}=x,live=day>0&&day<7,completed=history.length,staff=host||x.canReclaim
  const title=(x.dragon?'<div class="quote">團隊巨龍戰 · 巨龍 '+x.dragon.hp+' / 城防 '+x.dragon.castle+'</div>':'')+'<div class="line"><h2>'+dayName(day)+'　<code>'+code+'</code> <button title="複製房號" onclick="copyCode(this,\''+code+'\')">複製房號</button></h2><span><button onclick="task(lobby)">我的教室</button> '+leaveButton(x).replace('>離開<','>離開教室<')+'</span></div>'
- const market='<section><h3>共同行情</h3>'+(live?'<div class="quote">'+quiz[day-1][0]+'</div>':'')+stocks.map((n,i)=>'<div class="line"><b>'+n+'</b><span>'+prices[i]+' 金'+(me?' · '+me.q[i]+' 股':'')+'</span></div>'+(live&&!host&&me&&!me.ready?'<nav><input aria-label="股數" type="number" min="1" max="100" id="qty'+i+'" value="'+Number(inputs[i])+'"><button onclick="order('+i+',1)">買進</button><button onclick="order('+i+',-1)">賣出</button></nav>':'')+'<hr>').join('')+
+ const market='<section><h3>共同行情</h3>'+(live?'<div class="quote">'+quiz[day-1][0]+'</div>':'')+stocks.map((n,i)=>'<div class="line"><b>'+n+'</b><span>'+prices[i]+' 金'+(me?' · '+me.q[i]+' 股':'')+'</span></div>'+(live&&!staff&&me&&!me.ready?'<nav><input aria-label="股數" type="number" min="1" max="100" id="qty'+i+'" value="'+Number(inputs[i])+'"><button onclick="order('+i+',1)">買進</button><button onclick="order('+i+',-1)">賣出</button></nav>':'')+'<hr>').join('')+
  (me?'現金 '+me.cash+' · 總資產 '+portfolio(me).total+' · 最大持股 '+portfolio(me).ratio+'%<br>':'')+
  '<small>每人 1,000 金起步。每回合最多交易 20 筆，按畫面價格成交。收盤時合計全班淨買賣，每 200 金約影響 1 個百分點，上限 ±6，另計新聞及隨機波動。</small></section>'
- const play=me?'<p><button class="gold" onclick="location.href=\'index.html?room='+code+'\'">回到遊戲 · '+esc(me.name)+' →</button></p>':'<p><b>選擇教師模式</b></p><nav>'+(day?'':'<button class="mint" onclick="task(playAsHost)">親自遊玩</button>')+'<button class="mint" onclick="location.href=\'index.html?room='+code+'&watch=1\'">觀察者模式</button></nav><small>'+(day?'已開市，無法再加入遊玩。':'親自遊玩會列入名冊與成績，開市前才能選。')+'觀察者可切換地圖查看學生，不列入名冊。</small><hr>'
- const panel='<section><h3>'+(host?'教師控制台':'我的決策')+'</h3>'+
- (host?play+(live?'<p>全員作答後自動收盤。已作答 ':'<p>已就緒 ')+people.filter(p=>p.ready).length+' / '+people.length+'</p>'+(day<7?'<button class="gold" onclick="advance()" '+(!people.length?'disabled':'')+'>'+(day?'強制收盤':'開始第一天')+'</button>':'班級已結業')+' <button onclick="csv()">匯出 CSV</button>':
+ const play=me?'<p><button class="gold" onclick="location.href=\'index.html?room='+code+'\'">回到遊戲 · '+esc(me.name)+' →</button></p>':'<p><b>選擇教師模式</b></p><nav>'+(day||!host?'':'<button class="mint" onclick="task(playAsHost)">親自遊玩</button>')+'<button class="mint" onclick="location.href=\'index.html?room='+code+'&watch=1\'">觀察者模式</button></nav><small>'+(day?'已開市，無法再加入遊玩。':'親自遊玩會列入名冊與成績，開市前才能選。')+'觀察者可切換地圖查看學生，不列入名冊。</small><hr>'
+ const panel='<section><h3>'+(staff?'教師控制台':'我的決策')+'</h3>'+
+ (x.canReclaim?'<div class="quote">房主已由代理接管。你仍可查看全班成績，取回後才能開市或收盤。</div><p><button class="gold" onclick="reclaim()">取回房主</button></p>':'')+
+ (staff?play+(live?'<p>全員作答後自動收盤。已作答 ':'<p>已就緒 ')+people.filter(p=>p.ready).length+' / '+people.length+'</p>'+(!host?'':day<7?'<button class="gold" onclick="advance()" '+(!people.length?'disabled':'')+'>'+(day?'強制收盤':'開始第一天')+'</button>':'班級已結業')+' <button onclick="csv()">匯出 CSV</button>':
  day===7?'答對 '+me.correct+' / 6 題　最終資產 '+portfolio(me).total+' 金':me.ready?'已鎖定，全員作答後自動收盤。':!day?'<button class="gold" onclick="task(()=>act(\'ready\',{answer:0}))">我準備好了</button>':
  '<p>'+quiz[day-1][1]+'</p><small>選擇答案即鎖定今日交易。</small>'+quiz[day-1].slice(2,5).map((a,i)=>'<p><button onclick="task(()=>act(\'ready\',{answer:'+i+'}))">'+a+'</button></p>').join(''))+
  '<hr>'+people.map(p=>'<div class="line"><span>'+esc(p.name)+'</span><small>'+(day===7?'完成':p.ready?'✓ 已就緒':'準備中')+'</small></div>').join('')+'</section>'
  let extra=''
- if(host){
- extra='<section><h3>學習追蹤 · 房主限定</h3><table><tr><th>暱稱</th><th>總資產</th><th>現金</th><th>科技 / 航運 / 能源</th><th>最大持股</th><th>答對</th></tr>'+people.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+portfolio(p).total+'</td><td>'+p.cash+'</td><td>'+p.q.join(' / ')+'</td><td>'+portfolio(p).ratio+'%</td><td>'+p.correct+'/'+completed+'</td></tr>').join('')+'</table>'+
+ if(staff){
+ extra='<section><h3>學習追蹤 · 教師限定</h3><table><tr><th>暱稱</th><th>總資產</th><th>現金</th><th>科技 / 航運 / 能源</th><th>最大持股</th><th>答對</th></tr>'+people.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+portfolio(p).total+'</td><td>'+p.cash+'</td><td>'+p.q.join(' / ')+'</td><td>'+portfolio(p).ratio+'%</td><td>'+p.correct+'/'+completed+'</td></tr>').join('')+'</table>'+
  history.map((h,i)=>'<p>'+quiz[i][1]+'　答對 '+people.filter(p=>p.answers[i]===[1,2,0,1,0,2][i]).length+' / '+people.length+' 人</p>').join('')+'</section><br>'
  }
+ if(host)extra='<button onclick="delegate()">指定代理</button> '+esc(x.deputy||'尚未指定')+'<br>'+extra
  show(title+'<div class="grid">'+market+panel+'</div><br>'+extra+'<section><h3>收盤手帳</h3>'+history.map((h,i)=>'<p>第 '+h.day+' 天 · 收盤 '+h.prices.join(' / ')+'　全班淨買股數 '+h.flow.join(' / ')+'</p><small>'+(me?(me.answers[i]===-1?'缺答':me.answers[i]===[1,2,0,1,0,2][i]?'答對':'答錯')+' · ':'')+quiz[i][5]+'</small>').reverse().join('<hr>')+'</section>')
  if(same&&focus?.startsWith('qty'))$(focus)?.focus()
 }
 function csv(){
- if(!room.host)return
+ if(!room.host&&!room.canReclaim)return
  const data=[['暱稱','總資產','現金','科技','航運','能源','最大持股%','答對數',...room.history.map(h=>'第'+h.day+'天')],...room.people.map(p=>[p.name.replace(/^-/,"'-"),portfolio(p).total,p.cash,...p.q,portfolio(p).ratio,p.correct,...(p.answers||[]).map((v,i)=>v<0?'缺答':quiz[i][2+v])])]
  const blob=new Blob(['\ufeff'+data.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'})
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='class-'+room.code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)

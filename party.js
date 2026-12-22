@@ -14,8 +14,9 @@ async function roomRPC(op,arg={}){
  const sim=!url&&location.origin==='http://127.0.0.1:4180'
  if(!sim&&!url)throw Error('尚未連接雲端教室')
  const response=await fetch(sim?'/rpc':url+'/rest/v1/rpc/solo_api',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:sim?auth:'Bearer '+auth},body:JSON.stringify({op,arg:{code:roomCode,day:team?.day,...arg}}),signal:AbortSignal.timeout(9000)})
+ if(response.status===401)throw Error('登入驗證失敗')
  const x=await response.json()
- if(!response.ok||op!=='leave'&&!x.me&&!(watching&&x.host))throw Error(x.message||'請以學生身分加入')
+ if(!response.ok||op!=='leave'&&op!=='pulse'&&!x.me&&!(watching&&(x.host||x.canReclaim)))throw Error(x.message||'請以學生身分加入')
  return x
 }
 async function copyRoom(b){
@@ -24,9 +25,9 @@ async function copyRoom(b){
  const text=b.textContent;if(text==='✓ 已複製')return
  b.textContent='✓ 已複製';setTimeout(()=>b.textContent=text,1500)
 }
-const leaveText=host=>'確定離開教室？'+(host?'你是房主：名冊還有人時會隨機移轉房主，沒有人時教室會直接刪除。需要成績請先匯出 CSV。':'你的持股與成績會從名冊移除。')+'開市後無法再加入，此動作無法復原。'
+
 async function leaveRoom(){
- if(!team||updating||!confirm(leaveText(team.host)))return
+ if(!team||updating||!confirm(roomLeaveText(roomCode,team.host)))return
  updating=true;generation++
  try{
  const x=await roomRPC('leave')
@@ -37,8 +38,25 @@ async function leaveRoom(){
  }catch(e){warnTeam(e.message);updating=false}
 }
 function warnTeam(msg){$('teamNote').textContent=msg}
+setInterval(async()=>{
+ if(!team?.host)return
+ const seq=generation
+ try{await roomRPC('pulse')}
+ catch(e){if(seq===generation&&team?.host)warnTeam('房主連線中斷，將自動重試。'+e.message)}
+},20000)
+function claimHost(){
+ if(team?.canClaim&&confirm('房主已失聯兩分鐘。確定接管房主權限？'))sendTeam('claim',{},()=>{if(!team.day)waiting();warnTeam('已接管房主權限')})
+}
+function reclaimHost(){
+ if(team?.canReclaim&&confirm('確定取回房主權限？目前房主會變回一般玩家，代理需重新指定。'))sendTeam('reclaim',{},()=>{if(!watching&&!team.day)waiting();warnTeam('已取回房主權限')})
+}
 function teamHUD(){
  const x=team
+ if(!$('reclaimHost'))$('squad').insertAdjacentHTML('afterend','<button id="reclaimHost" onclick="reclaimHost()">取回房主</button>')
+ $('reclaimHost').hidden=!x.canReclaim
+ if(!$('claimHost'))$('squad').insertAdjacentHTML('afterend','<button id="claimHost" onclick="claimHost()">接管房主</button>')
+ $('claimHost').hidden=!x.canClaim
+ if($('claimWaiting'))$('claimWaiting').hidden=!x.canClaim
  $('squad').textContent=roomCode+' · '+x.me.name+'　'+x.people.filter(p=>p.ready).length+'/'+x.people.length+(x.day?' 已作答':' 就緒')
  $('back').disabled=true
  $('back').textContent='共同回合'
@@ -91,7 +109,8 @@ function watchHUD(){
  b.className=i===city?'sel':'';b.setAttribute('aria-pressed',i===city)
  }
  const go=$('watchGo')
- go.hidden=x.day>6;go.disabled=!x.people.length;put(go,x.day?'強制收盤':'開始第一天')
+ $('watchReclaim').hidden=!x.canReclaim
+ go.hidden=!x.host||x.day>6;go.disabled=!x.people.length;put(go,x.day?'強制收盤':'開始第一天')
  const list=$('watchList')
  while(list.children.length>x.people.length)list.lastChild.remove()
  x.people.forEach((p,i)=>{
@@ -157,7 +176,7 @@ function teamHeroes(x,y,drawSelf){
  }
 }
 function teamSignal(v){signalType=v;signalUntil=Date.now()+9500;signalSent=false;lastMove='';warnTeam('正在送出「'+calls[v]+'」')}
-const removed=e=>/請先加入|找不到教室/.test(e.message)?'訪客離線超過 10 分鐘會自動移出，沒有人的教室會自動刪除。尚未開市的教室可用房號重新加入。':''
+const removed=e=>roomProblem(e.message,team?.day,watching)
 async function heartbeat(){
  // 背景分頁每分鐘回報一次，避免只是切換視窗就被當成離線移出。
  if(!team||syncing||updating||document.hidden&&(watching||Date.now()-sentAt<60000))return
@@ -177,9 +196,10 @@ async function heartbeat(){
  }catch(e){
  if(!team||seq!==generation)return
  warnTeam(e.message)
- if(removed(e)){
+ const reason=removed(e)
+ if(reason){
  team=null;sessionStorage.removeItem('solo.class.last')
- modal('<h3>已不在教室中</h3><p>'+removed(e)+'</p><button class="go" onclick="partyLink()">返回教室</button>')
+ modal('<h3>'+(e.message==='登入驗證失敗'?'請重新登入':'已不在教室中')+'</h3><p>'+reason+'</p><button class="go" onclick="partyLink()">返回教室</button>')
  }
  }finally{syncing=false}
 }
@@ -200,6 +220,7 @@ function applyTeam(x){
  const prev=team;team=x
  trackPeers(x)
  if(prev&&!prev.host&&x.host)warnTeam('原房主已離開，你成為新房主，可以開市或收盤。')
+ if(prev?.host&&!x.host)warnTeam('房主權限已移交，你目前是一般玩家。')
  if(!x.day){
  if(!prev||prev.me.ready!==x.me.ready||prev.host!==x.host)waiting()
  teamHUD();return
@@ -243,7 +264,7 @@ function hostAdvance(){
 }
 function waiting(){
  const start=team.host?'<p id="hostCount"></p><button class="go" onclick="hostAdvance()">開始第一天</button>':'已就緒，等待老師開市。'
- modal('<h3>星港集合 · '+team.code+' <button onclick="copyRoom(this)">複製房號</button></h3><p>玩家 '+team.me.name+'，開市後一起探索三城、交易、配送，最後共同挑戰巨龍。</p><p>每人每天可配送一次，支援影響全班行情。按「答題收盤」鎖定交易。全員答題後自動換日。換日會結束未完成的地城與外城挑戰。</p>'+(team.me.ready?start:'<button class="go" onclick="sendTeam(\'ready\',{answer:0},waiting)">我準備好了</button>')+'　'+closeBtn)
+ modal('<h3>星港集合 · '+team.code+' <button onclick="copyRoom(this)">複製房號</button></h3><p>玩家 '+team.me.name+'，開市後一起探索三城、交易、配送，最後共同挑戰巨龍。</p><p>每人每天可配送一次，支援影響全班行情。按「答題收盤」鎖定交易。全員答題後自動換日。換日會結束未完成的地城與外城挑戰。</p><button id="claimWaiting" hidden onclick="claimHost()">接管房主</button>'+(team.me.ready?start:'<button class="go" onclick="sendTeam(\'ready\',{answer:0},waiting)">我準備好了</button>')+'　'+closeBtn)
 }
 function liveDay(){if(!team?.day||team.me.ready||ended||team.day!==d+1){warnTeam('全員作答後自動收盤');return false}return true}
 function partyReady(){
