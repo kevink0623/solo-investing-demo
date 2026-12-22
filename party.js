@@ -22,7 +22,9 @@ function teamHUD(){
  $('back').textContent='共同回合'
  const btn=$('dock').lastElementChild
  btn.textContent=!x.day?(x.me.ready?'等待開市':'準備開市'):x.me.ready?'等待收盤':'答題收盤'
- btn.disabled=x.me.ready||ended
+ if(x.host&&x.me.ready)btn.textContent=x.day?'全班收盤':'開始第一天'
+ btn.disabled=(!x.host&&x.me.ready)||ended
+ if($('hostCount'))$('hostCount').textContent=x.people.filter(p=>p.ready).length+' / '+x.people.length+' 人就緒'
  for(const k of ['buy','sell'])if(!x.day||x.me.ready||ended)$(k).disabled=true
  const summary=x.people.filter(p=>p.name!==x.me.name).map(p=>p.name+' · '+(p.loc&&x.clock-p.seen<12?cities[p.loc[0]]+' '+calls[p.loc[3]]:'離線')+(p.aid!=null?' ✓支援'+sites[p.aid]:'')).join('　')
  $('peers').textContent=summary||'等待其他冒險者'
@@ -60,6 +62,7 @@ async function sendTeam(op,arg,after){
  updating=true;generation++
  try{
  const x=await roomRPC(op,arg)
+ if(op==='advance'){applyTeam(x);return}
  team=x
  if(after)after(x)
  applyTeam(x)
@@ -98,16 +101,24 @@ function applyTeam(x){
  modal('<b>第 '+latest.day+' 日 · 共同收盤</b><p>'+names.map((n,i)=>n+'　'+latest.prices[i]+' 金 · 淨買 '+signed(latest.flow[i])+' 股 · 支援 '+latest.support[i]).join('<br>')+'</p><div class="tape">'+(x.me.answers[idx]===-1?'缺答':x.me.answers[idx]===[1,2,0,1,0,2][idx]?'答對':'答錯')+' · '+SCHOOL.quiz[idx][5]+'</div><button class="go" onclick="chapter()">下一章</button>')
  }else if(!prev?.day&&!role.raid)chapter()
 }
+function hostAdvance(){
+ if(!team?.host||!team.me.ready||team.day>=7)return
+ const missing=team.people.filter(p=>!p.ready)
+ if(missing.length&&!confirm(missing.length+' 人未就緒。'+(team.day?'強制收盤會記為缺答。':'開市後新玩家無法加入。')+'確定推進？'))return
+ sendTeam('advance',{force:missing.length?'yes':'no'})
+}
 function waiting(){
- modal('<h3>星港集合 · '+team.code+'</h3><p>玩家 '+team.me.name+'，開市後一起探索三城、交易、配送，最後共同挑戰巨龍。</p><p>每人每天可配送一次，支援影響全班行情。按「答題收盤」鎖定交易，等待老師推進。換日會結束未完成的地城與外城挑戰。</p>'+(team.me.ready?'已就緒，等待老師開市。':'<button class="go" onclick="sendTeam(\'ready\',{answer:0},waiting)">我準備好了</button>')+'　'+closeBtn)
+ const start=team.host?'<p id="hostCount"></p><button class="go" onclick="hostAdvance()">開始第一天</button>':'已就緒，等待老師開市。'
+ modal('<h3>星港集合 · '+team.code+'</h3><p>玩家 '+team.me.name+'，開市後一起探索三城、交易、配送，最後共同挑戰巨龍。</p><p>每人每天可配送一次，支援影響全班行情。按「答題收盤」鎖定交易。'+(team.host?'你也負責開市，答題後按「全班收盤」推進。':'等待老師推進。')+'換日會結束未完成的地城與外城挑戰。</p>'+(team.me.ready?start:'<button class="go" onclick="sendTeam(\'ready\',{answer:0},waiting)">我準備好了</button>')+'　'+closeBtn)
 }
 function liveDay(){if(!team?.day||team.me.ready||ended||team.day!==d+1){warnTeam('等待老師推進回合');return false}return true}
 function partyReady(){
+ if(team?.host&&team.me.ready)return hostAdvance()
  if(!team?.day)return waiting()
  if(!liveDay())return
  if(mine().run)return open33()
  const q=SCHOOL.quiz[d]
- modal('<h3>全班收盤 · 第 '+team.day+' 天</h3><p>'+q[1]+'</p><small>選答後鎖定當日交易及任務。等待教師收盤。</small>'+q.slice(2,5).map((a,i)=>'<button class="path33" onclick="sendTeam(\'ready\',{answer:'+i+'},()=>{$(\'modal\').close();render()})">'+a+'</button>').join('')+closeBtn)
+ modal('<h3>全班收盤 · 第 '+team.day+' 天</h3><p>'+q[1]+'</p><small>選答後鎖定當日交易及任務。'+(team.host?'再按「全班收盤」推進。':'等待教師收盤。')+'</small>'+q.slice(2,5).map((a,i)=>'<button class="path33" onclick="sendTeam(\'ready\',{answer:'+i+'},()=>{$(\'modal\').close();render()})">'+a+'</button>').join('')+closeBtn)
 }
 function teamTrade(side){
  if(!liveDay())return

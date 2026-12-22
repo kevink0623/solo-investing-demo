@@ -108,6 +108,13 @@ async function enter(op,arg){
  if(!x.host){location.href='index.html?room='+x.code;return}
  active=x.code;job++;draw(x)
 }
+async function playAsHost(){
+ const name=prompt('以玩家身分加入，將計入就緒人數與成績。請輸入暱稱（最多 12 字，勿用真名）','房主')
+ if(!name?.trim())return
+ const x=await rpc('join',{code:active,name:name.trim(),play:'yes'})
+ if(!x.me)throw Error('目前教室尚未支援房主參戰。')
+ location.href='index.html?room='+x.code
+}
 async function act(op,arg={}){
  const ticket=++job
  const x=await rpc(op,{code:active,day:room.day,...arg})
@@ -143,11 +150,12 @@ function draw(x){
  room=x
  const {code,day,host,prices,people,me,history}=x,live=day>0&&day<7,completed=history.length
  const title=(x.dragon?'<div class="quote">團隊巨龍戰 · 巨龍 '+x.dragon.hp+' / 城防 '+x.dragon.castle+'</div>':'')+'<div class="line"><h2>'+dayName(day)+'　<code>'+code+'</code></h2><button onclick="task(lobby)">我的教室</button></div>'
- const market='<section><h3>共同行情</h3>'+(live?'<div class="quote">'+quiz[day-1][0]+'</div>':'')+stocks.map((n,i)=>'<div class="line"><b>'+n+'</b><span>'+prices[i]+' 金'+(me?' · '+me.q[i]+' 股':'')+'</span></div>'+(live&&me&&!me.ready?'<nav><input aria-label="股數" type="number" min="1" max="100" id="qty'+i+'" value="'+Number(inputs[i])+'"><button onclick="order('+i+',1)">買進</button><button onclick="order('+i+',-1)">賣出</button></nav>':'')+'<hr>').join('')+
+ const market='<section><h3>共同行情</h3>'+(live?'<div class="quote">'+quiz[day-1][0]+'</div>':'')+stocks.map((n,i)=>'<div class="line"><b>'+n+'</b><span>'+prices[i]+' 金'+(me?' · '+me.q[i]+' 股':'')+'</span></div>'+(live&&!host&&me&&!me.ready?'<nav><input aria-label="股數" type="number" min="1" max="100" id="qty'+i+'" value="'+Number(inputs[i])+'"><button onclick="order('+i+',1)">買進</button><button onclick="order('+i+',-1)">賣出</button></nav>':'')+'<hr>').join('')+
  (me?'現金 '+me.cash+' · 總資產 '+portfolio(me).total+' · 最大持股 '+portfolio(me).ratio+'%<br>':'')+
  '<small>每人 1,000 金起步。每回合最多交易 20 筆，按畫面價格成交。收盤時合計全班淨買賣，每 200 金約影響 1 個百分點，上限 ±6，另計新聞及隨機波動。</small></section>'
+ const play=me?'<a href="index.html?room='+code+'">回到遊戲 · '+esc(me.name)+' →</a>':day?'':'<button class="mint" onclick="task(playAsHost)">我也要玩</button>'
  const panel='<section><h3>'+(host?'教師控制台':'我的決策')+'</h3>'+
- (host?'<p>已就緒 '+people.filter(p=>p.ready).length+' / '+people.length+'</p>'+(day<7?'<button class="gold" onclick="advance()" '+(!people.length?'disabled':'')+'>'+(day?'全班收盤':'開始第一天')+'</button>':'班級已結業')+' <button onclick="csv()">匯出 CSV</button>':
+ (host?play+'<p>已就緒 '+people.filter(p=>p.ready).length+' / '+people.length+'</p>'+(day<7?'<button class="gold" onclick="advance()" '+(!people.length?'disabled':'')+'>'+(day?'全班收盤':'開始第一天')+'</button>':'班級已結業')+' <button onclick="csv()">匯出 CSV</button>':
  day===7?'答對 '+me.correct+' / 6 題　最終資產 '+portfolio(me).total+' 金':me.ready?'已鎖定，等待房主推進。':!day?'<button class="gold" onclick="task(()=>act(\'ready\',{answer:0}))">我準備好了</button>':
  '<p>'+quiz[day-1][1]+'</p><small>選擇答案即鎖定今日交易。</small>'+quiz[day-1].slice(2,5).map((a,i)=>'<p><button onclick="task(()=>act(\'ready\',{answer:'+i+'}))">'+a+'</button></p>').join(''))+
  '<hr>'+people.map(p=>'<div class="line"><span>'+esc(p.name)+'</span><small>'+(day===7?'完成':p.ready?'✓ 已就緒':'準備中')+'</small></div>').join('')+'</section>'
