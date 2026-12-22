@@ -155,8 +155,8 @@ function draw(x){
  '<small>每人 1,000 金起步。每回合最多交易 20 筆，按畫面價格成交。收盤時合計全班淨買賣，每 200 金約影響 1 個百分點，上限 ±6，另計新聞及隨機波動。</small></section>'
  const play=me?'<a href="index.html?room='+code+'">回到遊戲 · '+esc(me.name)+' →</a>':day?'':'<button class="mint" onclick="task(playAsHost)">我也要玩</button>'
  const panel='<section><h3>'+(host?'教師控制台':'我的決策')+'</h3>'+
- (host?play+'<p>已就緒 '+people.filter(p=>p.ready).length+' / '+people.length+'</p>'+(day<7?'<button class="gold" onclick="advance()" '+(!people.length?'disabled':'')+'>'+(day?'全班收盤':'開始第一天')+'</button>':'班級已結業')+' <button onclick="csv()">匯出 CSV</button>':
- day===7?'答對 '+me.correct+' / 6 題　最終資產 '+portfolio(me).total+' 金':me.ready?'已鎖定，等待房主推進。':!day?'<button class="gold" onclick="task(()=>act(\'ready\',{answer:0}))">我準備好了</button>':
+ (host?play+(live?'<p>全員作答後自動收盤。已作答 ':'<p>已就緒 ')+people.filter(p=>p.ready).length+' / '+people.length+'</p>'+(day<7?'<button class="gold" onclick="advance()" '+(!people.length?'disabled':'')+'>'+(day?'強制收盤':'開始第一天')+'</button>':'班級已結業')+' <button onclick="csv()">匯出 CSV</button>':
+ day===7?'答對 '+me.correct+' / 6 題　最終資產 '+portfolio(me).total+' 金':me.ready?'已鎖定，全員作答後自動收盤。':!day?'<button class="gold" onclick="task(()=>act(\'ready\',{answer:0}))">我準備好了</button>':
  '<p>'+quiz[day-1][1]+'</p><small>選擇答案即鎖定今日交易。</small>'+quiz[day-1].slice(2,5).map((a,i)=>'<p><button onclick="task(()=>act(\'ready\',{answer:'+i+'}))">'+a+'</button></p>').join(''))+
  '<hr>'+people.map(p=>'<div class="line"><span>'+esc(p.name)+'</span><small>'+(day===7?'完成':p.ready?'✓ 已就緒':'準備中')+'</small></div>').join('')+'</section>'
  let extra=''

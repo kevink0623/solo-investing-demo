@@ -75,7 +75,7 @@ kbd{font-size:11px;color:#afc2dc;border:1px solid #526687;padding:1px 4px;border
 <section><div id="lounge"></div><div id="crowd"></div></section>
 </dialog>
 <dialog id="modal"></dialog>
-<script src="config.js"></script><script src="party.js"></script><script>
+<script src="config.js"></script><script src="party.js?v=auto-close"></script><script>
 const $=id=>document.getElementById(id),c=$('map').getContext('2d')
 const names=['星芯科技','藍帆航運','晨光能源'],sites=['晶片廠','貨運港','發電站','交易所'],people=['工程師阿芯','船長海叔','站長小晴'],spots=[[90,100],[380,100],[90,220],[380,220]]
 const stories=[
@@ -165,13 +165,14 @@ function step(p){
  if(++stride%3===0)chime([city===2?210:135],.023,.06)
 }
 function phase(){
+ if(online)return team?.phase??0
  return phaseOverride>=0?phaseOverride:Math.min(3,Math.floor((seen.length+today().length+(done()?2:0)+(mission()?2:0)+notes.filter(n=>n.startsWith('D'+(d+1)+' ')&&/買進|賣出/.test(n)).length)/2))
 }
-function cycle(){phaseOverride=phaseOverride<0?0:phaseOverride===3?-1:phaseOverride+1;lastPhase=-1}
+function cycle(){if(online)return;phaseOverride=phaseOverride<0?0:phaseOverride===3?-1:phaseOverride+1;lastPhase=-1}
 function lighting(t){
  const h=phase()
  if(h!==lastPhase){
- $('sky').textContent=['☀ 晨曦','☀ 正午','◒ 黃昏','☽ 星夜'][h]+(phaseOverride<0?' · 自動':' · 預覽')
+ $('sky').textContent=['☀ 晨曦','☀ 正午','◒ 黃昏','☽ 星夜'][h]+(online?' · 全班':phaseOverride<0?' · 自動':' · 預覽')
  if(lastPhase>=0)chime([392,523],.025)
  lastPhase=h
  }
@@ -194,7 +195,7 @@ function lighting(t){
 portrait($('avatar'),0)
 function modal(html){stopKeys();path=[];target=-1;$('modal').innerHTML=html;$('modal').scrollTop=0;if(!$('modal').open)$('modal').showModal()}
 const closeBtn='<button onclick="$(\'modal\').close()">返回街區</button>'
-function guide(){if(online)return modal('<h3>星港連線冒險</h3><p>和隊友共遊三城，使用集合與求援標記。交付物資 +2 支援，協助外城 +1。支援、全班交易與新聞會共同改變收盤行情。</p><p>按答題收盤後等待老師換日。NPC 示範策略不參與班級定價。裝備和技能適用於個人冒險，最終戰全班共享巨龍血量，班級答題增加城防。</p>'+closeBtn);modal('<button onclick="practice34(0)">重看買賣練習</button><h3>六天後，巨龍將襲擊星港</h3><p>每天調查兩家企業、持有至少兩檔且單檔占比不超過 60%、保留 200 金現金，各得一點。累計 10 點且至少兩天符合持股分散目標即可啟動護盾。這些是本關的練習目標。現金和股票市值都算，結局也會比較你和等額持有三檔股票的表現。</p><p>每兩次調查、訪談或交易推進一個時段，完成配送或奇遇也會推進。點時段按鈕可預覽晨曦、正午、黃昏和星夜，再點一次回到自動。晝夜只影響畫面。音效可隨時切換。</p><p>按住 WASD 或方向鍵行走，E 交談。按 1–5 開啟面板或小芽，Esc 返回。點角色頭像學技能。地城每天一趟，進入後必須通關、失敗或撤離才能收盤。卡組與符印在本局六天內保留。每天按「尋路」會前往隨機奇遇。選擇支援企業或賺短工費。技能和經驗限本局，按技能樹分配點數。點星港的訪談、運輸按鈕會自動返城。</p><p>每天有一批物資，可選一家公司支援。到金色標記處取貨，再到任一指定地點交付。每局只有三顆運輸電池，交付才扣。任務會改變當天行情和明天的營運值。發電站供電給晶片廠，晶片廠提供港口設備，貨運港運送燃料。上游供應會影響下游股價和隔日營運。未送達的貨物當晚失效。</p><p>點選地圖上的投資人，每天可訪談兩人，不占居民調查次數。第二次起會透露交易意向。問小芽可比較訪談、檢查持股、找相似案例。</p><p>四位投資者每天收盤前依各自策略下單，最多各交易一檔。按當日報價與外部市場成交，不借款或放空。每檔 NPC 淨買入每 150 金約推升 1 個百分點，淨賣出反向，最多 ±6。玩家配送會改變他們的判斷。點投資者看紀錄。</p><p>① 點建築或走到門前按 E，每天能問兩位居民。交易所免費查看交易紀錄。</p><p>② 點股票、選股數、買賣。股票會跨日保留，同一天價格固定。可以不操作直接收盤。</p><p>③ 收盤才揭曉新價格。企業消息提供方向，另有 −6 到 +6 個百分點的隨機波動。圖中最初六個價格為背景行情。</p><p>一局一次回溯可回到最近一次收盤前，持股回復，行情不變。</p>'+closeBtn)}
+function guide(){if(online)return modal('<h3>星港連線冒險</h3><p>和隊友共遊三城，使用集合與求援標記。交付物資 +2 支援，協助外城 +1。支援、全班交易與新聞會共同改變收盤行情。</p><p>天色隨全班交易、配送、外城任務與答題進度變化，不是倒數。所有玩家答題後自動換日。NPC 示範策略不參與班級定價。裝備和技能適用於個人冒險，最終戰全班共享巨龍血量，班級答題增加城防。</p>'+closeBtn);modal('<button onclick="practice34(0)">重看買賣練習</button><h3>六天後，巨龍將襲擊星港</h3><p>每天調查兩家企業、持有至少兩檔且單檔占比不超過 60%、保留 200 金現金，各得一點。累計 10 點且至少兩天符合持股分散目標即可啟動護盾。這些是本關的練習目標。現金和股票市值都算，結局也會比較你和等額持有三檔股票的表現。</p><p>每兩次調查、訪談或交易推進一個時段，完成配送或奇遇也會推進。點時段按鈕可預覽晨曦、正午、黃昏和星夜，再點一次回到自動。晝夜只影響畫面。音效可隨時切換。</p><p>按住 WASD 或方向鍵行走，E 交談。按 1–5 開啟面板或小芽，Esc 返回。點角色頭像學技能。地城每天一趟，進入後必須通關、失敗或撤離才能收盤。卡組與符印在本局六天內保留。每天按「尋路」會前往隨機奇遇。選擇支援企業或賺短工費。技能和經驗限本局，按技能樹分配點數。點星港的訪談、運輸按鈕會自動返城。</p><p>每天有一批物資，可選一家公司支援。到金色標記處取貨，再到任一指定地點交付。每局只有三顆運輸電池，交付才扣。任務會改變當天行情和明天的營運值。發電站供電給晶片廠，晶片廠提供港口設備，貨運港運送燃料。上游供應會影響下游股價和隔日營運。未送達的貨物當晚失效。</p><p>點選地圖上的投資人，每天可訪談兩人，不占居民調查次數。第二次起會透露交易意向。問小芽可比較訪談、檢查持股、找相似案例。</p><p>四位投資者每天收盤前依各自策略下單，最多各交易一檔。按當日報價與外部市場成交，不借款或放空。每檔 NPC 淨買入每 150 金約推升 1 個百分點，淨賣出反向，最多 ±6。玩家配送會改變他們的判斷。點投資者看紀錄。</p><p>① 點建築或走到門前按 E，每天能問兩位居民。交易所免費查看交易紀錄。</p><p>② 點股票、選股數、買賣。股票會跨日保留，同一天價格固定。可以不操作直接收盤。</p><p>③ 收盤才揭曉新價格。企業消息提供方向，另有 −6 到 +6 個百分點的隨機波動。圖中最初六個價格為背景行情。</p><p>一局一次回溯可回到最近一次收盤前，持股回復，行情不變。</p>'+closeBtn)}
 function chart(a){
  let lo=Math.min(...a),hi=Math.max(...a),pts=a.map((v,i)=>[i*100/(a.length-1),32-(v-lo)*28/(hi-lo)]),color=a.at(-1)>=a.at(-2)?'#ff8491':'#59e3b5'
  return '<svg viewBox="-2 0 105 36"><path d="M0 18H100" stroke="#465168" stroke-dasharray="3 4"/><polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+pts.join(' ')+'"/><circle r="2.5" cx="100" cy="'+pts.at(-1)[1]+'" fill="'+color+'"/></svg>'}
@@ -765,7 +766,7 @@ function questHUD(){
 }
 function chapter(){
  const [name,plot,goal]=chapters[d]
- dialogue(8,'<b>第 '+(d+1)+' 章　'+name+'</b><p>'+plot+'</p><div class="tape">收盤目標 · '+goal+'<br>已集齊 '+sealCount()+' / 6 枚星印</div><p>'+lessons34[d]+'</p><small>'+['第二天顯示社交和任務，第三天顯示公會，第四天顯示地城。按「全部」可提前顯示。','今日重點是查證來源。','公會開放，可挑戰外城首領。','地城開放。星幣和投資本金分開。','持有多檔仍可能一起下跌。','守城累計 10 點且至少兩天符合持股分散目標可獲得城防 +25。'][d]+'</small><hr>'+closeBtn)
+ dialogue(8,'<b>第 '+(d+1)+' 章　'+name+'</b>'+(online?closeSummary():'')+'<p>'+plot+'</p><div class="tape">收盤目標 · '+goal+'<br>已集齊 '+sealCount()+' / 6 枚星印</div><p>'+lessons34[d]+'</p><small>'+['第二天顯示社交和任務，第三天顯示公會，第四天顯示地城。按「全部」可提前顯示。','今日重點是查證來源。','公會開放，可挑戰外城首領。','地城開放。星幣和投資本金分開。','持有多檔仍可能一起下跌。','守城累計 10 點且至少兩天符合持股分散目標可獲得城防 +25。'][d]+'</small><hr>'+closeBtn)
 }
 function nextChapter(){chapter()}
 function snapshot(){
@@ -1059,6 +1060,7 @@ function frame(t){
 }
 addEventListener('pagehide',()=>persist())
 if(online){
+ $('sky').disabled=true;$('sky').title='依全班活動進度同步，沒有時間限制'
  document.body.classList.add('multi');$('partyBar').hidden=false
  modal('正在連接星港城…');bootParty()
 }else{

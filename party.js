@@ -17,12 +17,12 @@ async function roomRPC(op,arg={}){
 function warnTeam(msg){$('teamNote').textContent=msg}
 function teamHUD(){
  const x=team
- $('squad').textContent=roomCode+' · '+x.me.name+'　'+x.people.filter(p=>p.ready).length+'/'+x.people.length+' 就緒'
+ $('squad').textContent=roomCode+' · '+x.me.name+'　'+x.people.filter(p=>p.ready).length+'/'+x.people.length+(x.day?' 已作答':' 就緒')
  $('back').disabled=true
  $('back').textContent='共同回合'
  const btn=$('dock').lastElementChild
- btn.textContent=!x.day?(x.me.ready?'等待開市':'準備開市'):x.me.ready?'等待收盤':'答題收盤'
- if(x.host&&x.me.ready)btn.textContent=x.day?'全班收盤':'開始第一天'
+ btn.textContent=!x.day?(x.me.ready?'等待開市':'準備開市'):x.me.ready?'等隊友作答':'答題收盤'
+ if(x.host&&x.me.ready)btn.textContent=x.day?'強制收盤':'開始第一天'
  btn.disabled=(!x.host&&x.me.ready)||ended
  if($('hostCount'))$('hostCount').textContent=x.people.filter(p=>p.ready).length+' / '+x.people.length+' 人就緒'
  for(const k of ['buy','sell'])if(!x.day||x.me.ready||ended)$(k).disabled=true
@@ -62,7 +62,7 @@ async function sendTeam(op,arg,after){
  updating=true;generation++
  try{
  const x=await roomRPC(op,arg)
- if(op==='advance'){applyTeam(x);return}
+ if(op==='advance'||(op==='ready'&&x.day!==team.day)){applyTeam(x);return}
  team=x
  if(after)after(x)
  applyTeam(x)
@@ -96,10 +96,15 @@ function applyTeam(x){
  teamFight()
  return
  }
- if(latest){
- const idx=latest.day-1
- modal('<b>第 '+latest.day+' 日 · 共同收盤</b><p>'+names.map((n,i)=>n+'　'+latest.prices[i]+' 金 · 淨買 '+signed(latest.flow[i])+' 股 · 支援 '+latest.support[i]).join('<br>')+'</p><div class="tape">'+(x.me.answers[idx]===-1?'缺答':x.me.answers[idx]===[1,2,0,1,0,2][idx]?'答對':'答錯')+' · '+SCHOOL.quiz[idx][5]+'</div><button class="go" onclick="chapter()">下一章</button>')
- }else if(!prev?.day&&!role.raid)chapter()
+ if(latest||(!prev?.day&&!role.raid))chapter()
+}
+function closeSummary(){
+ const h=team?.history.at(-1)
+ if(!h)return ''
+ const idx=h.day-1,answer=team.me.answers[idx]
+ const result=answer===-1?'缺答':answer===[1,2,0,1,0,2][idx]?'答對':'答錯'
+ return '<div class="tape">第 '+h.day+' 日 · '+result+' · '+SCHOOL.quiz[idx][5]+
+ '<details><summary>查看共同收盤行情</summary>'+names.map((n,i)=>n+'　'+h.prices[i]+' 金 · 淨買 '+signed(h.flow[i])+' 股 · 支援 '+h.support[i]).join('<br>')+'</details></div>'
 }
 function hostAdvance(){
  if(!team?.host||!team.me.ready||team.day>=7)return
@@ -109,16 +114,16 @@ function hostAdvance(){
 }
 function waiting(){
  const start=team.host?'<p id="hostCount"></p><button class="go" onclick="hostAdvance()">開始第一天</button>':'已就緒，等待老師開市。'
- modal('<h3>星港集合 · '+team.code+'</h3><p>玩家 '+team.me.name+'，開市後一起探索三城、交易、配送，最後共同挑戰巨龍。</p><p>每人每天可配送一次，支援影響全班行情。按「答題收盤」鎖定交易。'+(team.host?'你也負責開市，答題後按「全班收盤」推進。':'等待老師推進。')+'換日會結束未完成的地城與外城挑戰。</p>'+(team.me.ready?start:'<button class="go" onclick="sendTeam(\'ready\',{answer:0},waiting)">我準備好了</button>')+'　'+closeBtn)
+ modal('<h3>星港集合 · '+team.code+'</h3><p>玩家 '+team.me.name+'，開市後一起探索三城、交易、配送，最後共同挑戰巨龍。</p><p>每人每天可配送一次，支援影響全班行情。按「答題收盤」鎖定交易。全員答題後自動換日。換日會結束未完成的地城與外城挑戰。</p>'+(team.me.ready?start:'<button class="go" onclick="sendTeam(\'ready\',{answer:0},waiting)">我準備好了</button>')+'　'+closeBtn)
 }
-function liveDay(){if(!team?.day||team.me.ready||ended||team.day!==d+1){warnTeam('等待老師推進回合');return false}return true}
+function liveDay(){if(!team?.day||team.me.ready||ended||team.day!==d+1){warnTeam('全員作答後自動收盤');return false}return true}
 function partyReady(){
  if(team?.host&&team.me.ready)return hostAdvance()
  if(!team?.day)return waiting()
  if(!liveDay())return
  if(mine().run)return open33()
  const q=SCHOOL.quiz[d]
- modal('<h3>全班收盤 · 第 '+team.day+' 天</h3><p>'+q[1]+'</p><small>選答後鎖定當日交易及任務。'+(team.host?'再按「全班收盤」推進。':'等待教師收盤。')+'</small>'+q.slice(2,5).map((a,i)=>'<button class="path33" onclick="sendTeam(\'ready\',{answer:'+i+'},()=>{$(\'modal\').close();render()})">'+a+'</button>').join('')+closeBtn)
+ modal('<h3>全班收盤 · 第 '+team.day+' 天</h3><p>'+q[1]+'</p><small>選答後鎖定當日交易及任務。全員作答後自動收盤。</small>'+q.slice(2,5).map((a,i)=>'<button class="path33" onclick="sendTeam(\'ready\',{answer:'+i+'},()=>{$(\'modal\').close();render()})">'+a+'</button>').join('')+closeBtn)
 }
 function teamTrade(side){
  if(!liveDay())return
@@ -135,7 +140,7 @@ function teamFight(){
  battle={max:120,hp:g.castle,dragon:g.hp,round:g.round}
  persist()
  const over=!g.hp||!g.castle
- modal(battlefield(battle)+'<p>'+(g.actor?g.actor+' 使用'+cards[g.card]+'，造成 '+g.damage+' 傷害，城防 −'+g.loss:'答對教室題目能增加共用城防。全隊共用血條，任一人出招後題目會更新。')+'</p>'+
+ modal(battlefield(battle)+(g.round===0?closeSummary():'')+'<p>'+(g.actor?g.actor+' 使用'+cards[g.card]+'，造成 '+g.damage+' 傷害，城防 −'+g.loss:'答對教室題目能增加共用城防。全隊共用血條，任一人出招後題目會更新。')+'</p>'+
  (over?'<h3>'+(g.hp?'城防失守':'✦ 全隊守住星港！')+'</h3>'+summary34()+'<button onclick="partyLink()">返回教室</button>':
  '<b>'+attacks[g.attack][0]+'</b><p>'+attacks[g.attack][1]+'</p><nav>'+cards.map((s,i)=>'<button onclick="sendTeam(\'strike\',{round:'+g.round+',card:'+i+'})">'+s+'</button>').join('')+'</nav>'))
  animateFight(battle,g.actor?{skill:g.card,damage:g.damage,loss:g.loss}:undefined)
