@@ -83,7 +83,7 @@ body.watch :is(#hud,#story,#partyBar>.line,#peers,.hint,#dock,#lesson,#ticker,fo
 <label><span>音效音量 <output id="vol1"></output></span><input type="range" min="0" max="100" step="5" data-volume="1"></label>
 <label><span>BGM 音量 <output id="vol2"></output></span><input type="range" min="0" max="100" step="5" data-volume="2"></label>
 <nav><button id="mute" onclick="sound(true)"></button><button onclick="resetVolume()">恢復預設</button></nav><p><small>設定存在這個瀏覽器。按 M 可隨時開啟。</small></p></dialog>
-<script src="config.js"></script><script src="party.js?v=return"></script><script>
+<script src="config.js"></script><script src="party.js?v=idle"></script><script>
 const $=id=>document.getElementById(id),c=$('map').getContext('2d')
 const names=['星芯科技','藍帆航運','晨光能源'],sites=['晶片廠','貨運港','發電站','交易所'],people=['工程師阿芯','船長海叔','站長小晴'],spots=[[90,100],[380,100],[90,220],[380,220]]
 const stories=[

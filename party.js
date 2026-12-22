@@ -157,8 +157,10 @@ function teamHeroes(x,y,drawSelf){
  }
 }
 function teamSignal(v){signalType=v;signalUntil=Date.now()+9500;signalSent=false;lastMove='';warnTeam('正在送出「'+calls[v]+'」')}
+const removed=e=>/請先加入|找不到教室/.test(e.message)?'訪客離線超過 10 分鐘會自動移出，沒有人的教室會自動刪除。尚未開市的教室可用房號重新加入。':''
 async function heartbeat(){
- if(!team||syncing||updating||document.hidden)return
+ // 背景分頁每分鐘回報一次，避免只是切換視窗就被當成離線移出。
+ if(!team||syncing||updating||document.hidden&&(watching||Date.now()-sentAt<60000))return
  syncing=true;const seq=generation
  try{
  if(watching){const x=await roomRPC('state');if(seq===generation&&!updating)applyTeam(x);return}
@@ -172,7 +174,14 @@ async function heartbeat(){
  if(sig&&sig===signalType&&!signalSent){signalSent=true;signalUntil=Date.now()+3800;warnTeam('✓ 已向隊友發出「'+calls[sig]+'」')}
  }
  if(seq===generation&&!updating&&x.day>=team.day&&(!team.dragon||x.dragon.round>=team.dragon.round))applyTeam(x)
- }catch(e){warnTeam(e.message)}finally{syncing=false}
+ }catch(e){
+ if(!team||seq!==generation)return
+ warnTeam(e.message)
+ if(removed(e)){
+ team=null;sessionStorage.removeItem('solo.class.last')
+ modal('<h3>已不在教室中</h3><p>'+removed(e)+'</p><button class="go" onclick="partyLink()">返回教室</button>')
+ }
+ }finally{syncing=false}
 }
 async function sendTeam(op,arg,after){
  if(updating)return
@@ -289,5 +298,5 @@ async function bootParty(){
  applyTeam(x)
  if(role.raid&&!ended)raidView()
  setInterval(heartbeat,450)
- }catch(e){started=false;modal('<p id="joinError"></p><button onclick="partyLink()">返回教室登入</button>');$('joinError').textContent=e.message}
+ }catch(e){started=false;modal('<p id="joinError"></p><button onclick="partyLink()">返回教室登入</button>');$('joinError').textContent=removed(e)||e.message}
 }
