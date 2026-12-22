@@ -1,7 +1,11 @@
 'use strict'
 const roomCode=new URLSearchParams(location.search).get('room')
 const online=/^[A-F0-9]{8}$/.test(roomCode||'')
+const watching=online&&new URLSearchParams(location.search).has('watch')
+let focusName=''
 let generation=0,team=null,syncing=false,updating=false,lastMove='',sentAt=0,signalUntil=0,signalType=0,localSlot='',duelOpen=false,shownRound=-1
+let signalSent=true
+const walkers=new Map()
 const calls=['','集合！','請支援','收到！']
 const partyLink=()=>location.href='class.html'
 async function roomRPC(op,arg={}){
@@ -11,7 +15,7 @@ async function roomRPC(op,arg={}){
  if(!sim&&!url)throw Error('尚未連接雲端教室')
  const response=await fetch(sim?'/rpc':url+'/rest/v1/rpc/solo_api',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:sim?auth:'Bearer '+auth},body:JSON.stringify({op,arg:{code:roomCode,day:team?.day,...arg}}),signal:AbortSignal.timeout(9000)})
  const x=await response.json()
- if(!response.ok||!x.me)throw Error(x.message||'請以學生身分加入')
+ if(!response.ok||!x.me&&!(watching&&x.host))throw Error(x.message||'請以學生身分加入')
  return x
 }
 function warnTeam(msg){$('teamNote').textContent=msg}
@@ -29,31 +33,116 @@ function teamHUD(){
  const summary=x.people.filter(p=>p.name!==x.me.name).map(p=>p.name+' · '+(p.loc&&x.clock-p.seen<12?cities[p.loc[0]]+' '+calls[p.loc[3]]:'離線')+(p.aid!=null?' ✓支援'+sites[p.aid]:'')).join('　')
  $('peers').textContent=summary||'等待其他冒險者'
 }
-function teamHeroes(){
- if(!team)return
- for(const [i,p] of team.people.entries()){
- if(!p.loc||p.name===team.me.name||team.clock-p.seen>12||p.loc[0]!==city)continue
- let x=p.loc[1]*10,y=p.loc[2]*10
- if(p.loc[1]===pos[0]&&p.loc[2]===pos[1])x+=x>350?-18:18
- c.save()
- c.filter='hue-rotate('+(80+67*i)+'deg)'
- sprite(c,hero,x-10,y-22,2);c.restore()
- const name=calls[p.loc[3]]||p.name
- c.font='bold 9px sans-serif';c.textAlign='center'
- const w=c.measureText(name).width+6,tx=Math.max(w/2,Math.min(480-w/2,x))
- box(tx-w/2,Math.max(0,y-36),w,12,'#081831')
- c.fillStyle=p.loc[3]?'#ffd46a':'#73ffcf';c.fillText(name,tx,Math.max(9,y-27))
+// 位置約每半秒才更新一次，沿可走的路補出中間步伐，並依更新間隔調整步速。
+function trackPeers(x){
+ const now=performance.now()
+ for(const p of x.people){
+ if(!p.loc||p.name===x.me?.name)continue
+ const [town,u,v]=p.loc,w=walkers.get(p.name)
+ if(w&&w.city===town&&w.goal[0]===u&&w.goal[1]===v)continue
+ const more=w&&w.city===town&&town===city?route(w.goal,u,v):null
+ if(!more){walkers.set(p.name,{city:town,goal:[u,v],from:[u,v],trail:[],at:now,pace:85,gap:700,changed:now,face:w?.face||1,steps:0,shift:0});continue}
+ const gap=now-w.changed,part=w.trail.length?Math.min(1,(now-w.at)/w.pace):0
+ if(gap<1500)w.gap=w.gap*.6+gap*.4
+ w.trail.push(...more);w.goal=[u,v];w.changed=now
+ w.pace=Math.max(30,Math.min(110,w.gap*1.2/w.trail.length))
+ w.at=now-part*w.pace
  }
 }
-function teamSignal(v){signalType=v;signalUntil=Date.now()+3800;lastMove=''}
+function walkerAt(w){
+ const now=performance.now()
+ while(w.trail.length&&now-w.at>=w.pace){w.from=w.trail.shift();w.at+=w.pace;w.steps++}
+ const next=w.trail[0]
+ if(!next)return w.from
+ w.face=Math.sign(next[0]-w.from[0])||w.face
+ const part=Math.max(0,(now-w.at)/w.pace)
+ return w.from.map((n,i)=>n+(next[i]-n)*part)
+}
+// 教師觀察：只讀取全班狀態，不移動、不列入名冊，也不寫入本機進度。
+function watchCity(i){
+ city=i;$('map').setAttribute('aria-label',cities[i]+'地圖，觀察者模式')
+ if(team)watchHUD()
+}
+function watchHUD(){
+ const x=team,here=p=>p.loc&&x.clock-p.seen<12
+ const put=(e,text)=>{if(e.textContent!==text)e.textContent=text}
+ put($('watchInfo'),'觀察者 · '+x.code+'　'+(x.day===0?'等待開市':x.day>6?'巨龍共鬥':'第 '+x.day+' 天')+'　'+x.people.filter(p=>p.ready).length+' / '+x.people.length+(x.day?' 已作答':' 就緒'))
+ put($('watchMarket'),x.dragon?'巨龍 '+x.dragon.hp+' · 城防 '+x.dragon.castle+(x.dragon.actor?' · '+x.dragon.actor+' 使用'+cards[x.dragon.card]:''):names.map((n,i)=>n+' '+x.prices[i]+' 金').join('　'))
+ for(const [i,b] of [...$('watchMaps').children].entries()){
+ put(b,cities[i]+' · '+x.people.filter(p=>here(p)&&p.loc[0]===i).length+' 人')
+ b.className=i===city?'sel':'';b.setAttribute('aria-pressed',i===city)
+ }
+ const go=$('watchGo')
+ go.hidden=x.day>6;go.disabled=!x.people.length;put(go,x.day?'強制收盤':'開始第一天')
+ const list=$('watchList')
+ while(list.children.length>x.people.length)list.lastChild.remove()
+ x.people.forEach((p,i)=>{
+ let b=list.children[i]
+ if(!b){b=document.createElement('button');b.onclick=()=>watchPlayer(b.dataset.name);list.append(b)}
+ b.dataset.name=p.name;b.className=p.name===focusName?'sel':''
+ put(b,p.name+' · '+(here(p)?cities[p.loc[0]]+(p.loc[3]?' '+calls[p.loc[3]]:''):'離線')+(x.day>0&&x.day<7?' · 交易 '+p.trades+(p.aid!=null?' · 已配送':'')+(p.work!=null?' · 已完成奇遇':''):'')+(p.ready?' ✓':''))
+ })
+ put($('watchEmpty'),x.people.length?'':'還沒有學生加入，請分享房號 '+x.code)
+}
+function watchPlayer(name){
+ focusName=focusName===name?'':name
+ const p=team.people.find(p=>p.name===focusName)
+ watchCity(p?.loc?p.loc[0]:city)
+}
+function watchTeam(x){
+ team=x;trackPeers(x)
+ d=Math.max(0,Math.min(5,x.day-1))
+ if(x.history.length)capacity=x.history.at(-1).industry.slice()
+ warnTeam('');watchHUD()
+}
+function bubble(x,y,text,color){
+ c.font='bold 9px sans-serif';c.textAlign='center'
+ const w=c.measureText(text).width+6,tx=Math.max(w/2,Math.min(480-w/2,x)),top=Math.max(0,y)
+ box(tx-w/2,top,w,12,'#081831')
+ c.fillStyle=color;c.fillText(text,tx,top+9)
+}
+function mySignal(x,y){
+ if(!signalType)return
+ if(Date.now()<signalUntil)return bubble(x,y-44,calls[signalType]+(signalSent?' ✓':' …'),'#ffd46a')
+ warnTeam(signalSent?'':'訊號沒有送出，請再按一次')
+ signalType=0
+}
+function teamHeroes(){
+ if(!team)return
+ // 站在同一格的人左右錯開，名牌也分層，避免重疊。
+ const crowd=new Map(watching?[]:[[String(pos),1]])
+ for(const [i,p] of team.people.entries()){
+ if(!p.loc||p.name===team.me?.name||team.clock-p.seen>12||p.loc[0]!==city)continue
+ const w=walkers.get(p.name)
+ if(!w)continue
+ const at=walkerAt(w),moving=w.trail.length>0
+ const n=moving?0:crowd.get(String(at))||0
+ if(!moving)crowd.set(String(at),n+1)
+ const aside=Math.ceil(n%9/2)*18*(n%2?1:-1)*(at[0]>35?-1:1)
+ w.shift+=(aside-w.shift)*.2
+ const x=Math.max(10,Math.min(470,Math.round(at[0]*10+w.shift))),y=Math.round(at[1]*10)
+ c.save()
+ c.filter='hue-rotate('+(80+67*i)+'deg)'
+ adventurer(x,y,w.face,moving,w.steps%2);c.restore()
+ if(p.name===focusName){box(x-4,y-24,8,2,'#ffff93');box(x-11,y+1,22,2,'#ffff93')}
+ bubble(x,y-36-(watching?n%4*12:0),watching&&p.loc[3]?p.name+' '+calls[p.loc[3]]:calls[p.loc[3]]||p.name,p.loc[3]||p.name===focusName?'#ffd46a':'#73ffcf')
+ }
+}
+function teamSignal(v){signalType=v;signalUntil=Date.now()+9500;signalSent=false;lastMove='';warnTeam('正在送出「'+calls[v]+'」')}
 async function heartbeat(){
  if(!team||syncing||updating||document.hidden)return
  syncing=true;const seq=generation
  try{
+ if(watching){const x=await roomRPC('state');if(seq===generation&&!updating)applyTeam(x);return}
  const sig=Date.now()<signalUntil?signalType:0,stamp=[city,...pos,sig].join()
  const moved=stamp!==lastMove||Date.now()-sentAt>4000
  const x=await roomRPC(moved?'move':'state',{city,x:pos[0],y:pos[1],signal:sig})
- if(moved){lastMove=stamp;sentAt=Date.now()}
+ if(moved){
+ if(!signalSent&&sig!==signalType)lastMove=''
+ else lastMove=stamp
+ sentAt=Date.now()
+ if(sig&&sig===signalType&&!signalSent){signalSent=true;signalUntil=Date.now()+3800;warnTeam('✓ 已向隊友發出「'+calls[sig]+'」')}
+ }
  if(seq===generation&&!updating&&x.day>=team.day&&(!team.dragon||x.dragon.round>=team.dragon.round))applyTeam(x)
  }catch(e){warnTeam(e.message)}finally{syncing=false}
 }
@@ -70,7 +159,9 @@ async function sendTeam(op,arg,after){
  finally{updating=false}
 }
 function applyTeam(x){
+ if(watching)return watchTeam(x)
  const prev=team;team=x
+ trackPeers(x)
  if(!x.day){
  if(!prev||prev.me.ready!==x.me.ready)waiting()
  teamHUD();return
@@ -107,7 +198,7 @@ function closeSummary(){
  '<details><summary>查看共同收盤行情</summary>'+names.map((n,i)=>n+'　'+h.prices[i]+' 金 · 淨買 '+signed(h.flow[i])+' 股 · 支援 '+h.support[i]).join('<br>')+'</details></div>'
 }
 function hostAdvance(){
- if(!team?.host||!team.me.ready||team.day>=7)return
+ if(!team?.host||team.me&&!team.me.ready||team.day>=7)return
  const missing=team.people.filter(p=>!p.ready)
  if(missing.length&&!confirm(missing.length+' 人未就緒。'+(team.day?'強制收盤會記為缺答。':'開市後新玩家無法加入。')+'確定推進？'))return
  sendTeam('advance',{force:missing.length?'yes':'no'})
@@ -149,6 +240,12 @@ function teamFight(){
 async function bootParty(){
  try{
  const x=await roomRPC('state')
+ if(watching){
+ if(x.me){location.replace('index.html?room='+roomCode);return}
+ charge=0;seen=[9,9,9]
+ $('modal').close();applyTeam(x);setInterval(heartbeat,450)
+ return
+ }
  localSlot='solo.room.'+roomCode+'.'+x.me.name+'.'
  const s=readSlot('auto')
  if(s&&s.journal.length<=x.history.length)restore(s)

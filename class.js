@@ -153,7 +153,7 @@ function draw(x){
  const market='<section><h3>共同行情</h3>'+(live?'<div class="quote">'+quiz[day-1][0]+'</div>':'')+stocks.map((n,i)=>'<div class="line"><b>'+n+'</b><span>'+prices[i]+' 金'+(me?' · '+me.q[i]+' 股':'')+'</span></div>'+(live&&!host&&me&&!me.ready?'<nav><input aria-label="股數" type="number" min="1" max="100" id="qty'+i+'" value="'+Number(inputs[i])+'"><button onclick="order('+i+',1)">買進</button><button onclick="order('+i+',-1)">賣出</button></nav>':'')+'<hr>').join('')+
  (me?'現金 '+me.cash+' · 總資產 '+portfolio(me).total+' · 最大持股 '+portfolio(me).ratio+'%<br>':'')+
  '<small>每人 1,000 金起步。每回合最多交易 20 筆，按畫面價格成交。收盤時合計全班淨買賣，每 200 金約影響 1 個百分點，上限 ±6，另計新聞及隨機波動。</small></section>'
- const play=me?'<a href="index.html?room='+code+'">回到遊戲 · '+esc(me.name)+' →</a>':day?'':'<button class="mint" onclick="task(playAsHost)">我也要玩</button>'
+ const play=me?'<a href="index.html?room='+code+'">回到遊戲 · '+esc(me.name)+' →</a>':'<p><b>選擇教師模式</b></p><nav>'+(day?'':'<button class="mint" onclick="task(playAsHost)">親自遊玩</button>')+'<button class="mint" onclick="location.href=\'index.html?room='+code+'&watch=1\'">觀察者模式</button></nav><small>'+(day?'已開市，無法再加入遊玩。':'親自遊玩會列入名冊與成績，開市前才能選。')+'觀察者可切換地圖查看學生，不列入名冊。</small><hr>'
  const panel='<section><h3>'+(host?'教師控制台':'我的決策')+'</h3>'+
  (host?play+(live?'<p>全員作答後自動收盤。已作答 ':'<p>已就緒 ')+people.filter(p=>p.ready).length+' / '+people.length+'</p>'+(day<7?'<button class="gold" onclick="advance()" '+(!people.length?'disabled':'')+'>'+(day?'強制收盤':'開始第一天')+'</button>':'班級已結業')+' <button onclick="csv()">匯出 CSV</button>':
  day===7?'答對 '+me.correct+' / 6 題　最終資產 '+portfolio(me).total+' 金':me.ready?'已鎖定，全員作答後自動收盤。':!day?'<button class="gold" onclick="task(()=>act(\'ready\',{answer:0}))">我準備好了</button>':

@@ -50,11 +50,13 @@ kbd{font-size:11px;color:#afc2dc;border:1px solid #526687;padding:1px 4px;border
 #story{padding:5px 12px;background:#212940;border-top:1px solid #3b465f}#story button{font-size:14px;padding:5px 9px;color:#ffda83}#story small{flex:1} .boss{text-align:center;background:linear-gradient(#38254f,#192037);padding:12px;border-radius:10px}.boss canvas{display:block;width:72%;image-rendering:pixelated;margin:auto}.boss meter{display:block;width:100%;height:18px} @media(max-width:600px){#story small{font-size:11px}#story button{font-size:12px;white-space:nowrap}} @media(max-width:660px){#story{flex-wrap:wrap}#story small{order:4;flex-basis:100%}}dialog:has(.duel){width:min(96vw,820px);max-height:96dvh;background:#10192e;border:2px solid #586589;padding:15px 20px}dialog:has(.duel)::backdrop{background:#05091af5}#beast{display:block;margin:9px auto;width:100%;max-height:37vh;object-fit:contain;image-rendering:pixelated}.gauge{background:#352238;height:8px;margin:7px 0;border-radius:6px;overflow:hidden}.gauge i{height:100%;display:block;background:linear-gradient(90deg,#ef6271,#ffbb7b)}.prize{padding:12px;margin:10px 0;color:#ffe698;background:#493425;border:1px solid #ce984d;border-radius:8px}dialog:has(.duel) button:disabled{opacity:.65}.tabs33{margin:12px 0}.path33{display:block;text-align:left;width:100%;margin:10px 0;padding:13px;border-left:4px solid #b290ff}.path33 small,.path33 span{display:block;margin-top:5px;font-weight:400}.path33 span{color:#ffcf83}.cave33{display:flex;align-items:center;justify-content:space-around;background:linear-gradient(175deg,#48306d,#18182e);padding:20px 6px;border-radius:10px;margin:12px 0}.cave33 span{background:#17152b;border:2px solid #685899;width:36px;text-align:center;padding:3px;border-radius:8px}.cave33 .now33{border-color:#ffdb77;color:#ffdb77;box-shadow:0 0 16px #ffc56766}.cave33 .past33{color:#63e3b4}progress{width:100%;accent-color:#71dbc7}#story{flex-wrap:wrap}@media(max-width:650px){#story button{font-size:11px;padding:5px}#story{gap:4px;padding:6px}}body:is([data-intro="0"],[data-intro="1"],[data-intro="2"]) #story button[onclick="open33()"],body:is([data-intro="0"],[data-intro="1"]) #story button[onclick="guild()"],body[data-intro="0"] #dock button[onclick="panel(3)"],body[data-intro="0"] #dock button[onclick="panel(1)"]{display:none}
 #lesson{color:#b8ece4;font-size:14px;margin:6px 0}#lesson button{padding:5px 9px;margin-right:8px}
 #partyBar{padding:6px 12px;background:#123343}#partyBar button{padding:4px 7px;font-size:13px}#teamNote{color:#ffd789}body.multi #story button:last-child,body.multi #back{display:none}
+#watchBar{padding:8px 12px;background:#123343}#watchBar nav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#watchBar button{padding:5px 9px;font-size:13px}#watchList{max-height:88px;overflow:auto}#watchList button{flex:none}#watchBar .sel{border-color:#ffd46a;color:#ffd46a}
+body.watch :is(#hud,#story,#partyBar>.line,#peers,.hint,#dock,#lesson,#ticker,footer,#guideBtn){display:none}body.watch #map{cursor:default}
 </style>
-<header><strong><b>✦</b> 我獨自投資 <small>V3.9</small></strong><div class="line"><button onclick="location.href='class.html'">多人</button><button id="sky" onclick="cycle()" title="切換時段預覽，星夜之後回到自動"></button><button id="sound" onclick="sound(true)"></button><button onclick="guide()">玩法</button></div></header>
+<header><strong><b>✦</b> 我獨自投資 <small>V3.9</small></strong><div class="line"><button onclick="location.href='class.html'">多人</button><button id="sky" onclick="cycle()" title="切換時段預覽，星夜之後回到自動"></button><button id="sound" onclick="sound(true)"></button><button id="guideBtn" onclick="guide()">玩法</button></div></header>
 <main><article>
 <div id="hud"><button id="role" onclick="talents()"><canvas width="48" height="52" id="avatar" aria-label="旅人"></canvas><span id="badge"></span></button><div id="stats" class="stats"></div></div>
-<div id="story" class="line"></div><div id="partyBar" hidden><div class="line"><b id="squad"></b><span><button onclick="teamSignal(1)">集合</button> <button onclick="teamSignal(2)">求援</button> <button onclick="teamSignal(3)">收到</button></span></div><small id="peers"></small><div id="teamNote"></div></div><div id="stage"><canvas width="480" height="260" id="map" aria-label="星港城地圖，點擊地面移動或點建築拜訪"></canvas></div>
+<div id="story" class="line"></div><div id="watchBar" hidden><div class="line"><b id="watchInfo"></b><span><button id="watchGo" class="go" onclick="hostAdvance()">開始第一天</button> <button onclick="partyLink()">教師控制台</button></span></div><small id="watchMarket"></small><nav id="watchMaps" aria-label="切換觀察地圖"><button onclick="watchCity(0)"></button><button onclick="watchCity(1)"></button><button onclick="watchCity(2)"></button></nav><nav id="watchList" aria-label="學生名單，點選可定位"></nav><small id="watchEmpty"></small></div><div id="partyBar" hidden><div class="line"><b id="squad"></b><span><button onclick="teamSignal(1)">集合</button> <button onclick="teamSignal(2)">求援</button> <button onclick="teamSignal(3)">收到</button></span></div><small id="peers"></small><div id="teamNote"></div></div><div id="stage"><canvas width="480" height="260" id="map" aria-label="星港城地圖，點擊地面移動或點建築拜訪"></canvas></div>
 <div class="line hint"><span id="status"></span><button onclick="talk()">交談 E</button></div>
 </article>
 <nav id="dock">
@@ -75,7 +77,7 @@ kbd{font-size:11px;color:#afc2dc;border:1px solid #526687;padding:1px 4px;border
 <section><div id="lounge"></div><div id="crowd"></div></section>
 </dialog>
 <dialog id="modal"></dialog>
-<script src="config.js"></script><script src="party.js?v=auto-close"></script><script>
+<script src="config.js"></script><script src="party.js?v=observer"></script><script>
 const $=id=>document.getElementById(id),c=$('map').getContext('2d')
 const names=['星芯科技','藍帆航運','晨光能源'],sites=['晶片廠','貨運港','發電站','交易所'],people=['工程師阿芯','船長海叔','站長小晴'],spots=[[90,100],[380,100],[90,220],[380,220]]
 const stories=[
@@ -932,15 +934,20 @@ const dirs=[[0,1],[0,-1],[1,0],[-1,0]]
 function free(x,y){if(city)return x>=2&&x<=46&&y>=4&&y<=24&&!towns[city].some(([a,b])=>Math.abs(a-x*10)<30&&y*10<b&&y*10>=b-60);return x>=2&&x<=45&&y>=2&&y<=24&&(x<20||x>27||[10,11,22,23].includes(y))&& !([18,29].includes(x)&&[3,4,6,7,14,15,18,19,24].includes(y))&&!spots.some(([a,b])=>Math.abs(x*10-a)<40&&y*10<b&&y*10>=b-60)}
 function near(){return (city?towns[city]:[...spots,...corners]).findIndex(([x,y])=>Math.hypot(pos[0]*10-x,pos[1]*10-y)<23)}
 function walk(x,y,i=-1){stopKeys();
+ const trail=route(pos,x,y)
+ if(trail){path=trail;target=i}
+}
+function route(from,x,y){
  if(!free(x,y))return
- let queue=[[pos,[]]],used=new Set([String(pos)])
+ let queue=[[from,[]]],used=new Set([String(from)])
  for(let [p,trail] of queue){
- if(p[0]===x&&p[1]===y){path=trail;target=i;return}
+ if(p[0]===x&&p[1]===y)return trail
  for(let [u,v] of dirs){let n=[p[0]+u,p[1]+v];if(free(...n)&&!used.has(String(n))){queue.push([n,trail.concat([n])]);used.add(String(n))}}
  }}
 function homeVisit(i){if(city)travel(0);visit(i)}
 function visit(i){hidePanel();if(city&&i>=8)travel(0);let [x,y]=city?towns[city][i]:[...spots,...corners][i];walk(x/10,y/10,i)}
 $('map').onclick=e=>{
+ if(watching)return
  let box=$('map').getBoundingClientRect(),x=(e.clientX-box.left)*480/box.width,y=(e.clientY-box.top)*260/box.height
  if(city){let j=towns[city].findIndex(([a,b])=>Math.abs(x-a)<43&&y>b-86&&y<b+14);if(j>=0)visit(j);else walk(Math.round(x/10),Math.round(y/10));return}
  let k=corners.findIndex(([a,b])=>Math.abs(x-a)<20&&y>b-36&&y<b+6);if(k>=0)return visit(k+4)
@@ -957,6 +964,7 @@ function advance(){
 addEventListener('keydown',e=>{
  if($('modal').open||$('drawer').open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
  const k=e.key.toLowerCase()
+ if(watching){if(/^[1-3]$/.test(k))watchCity(Number(k)-1);return}
  if(e.repeat){if(Object.hasOwn(keys,k))e.preventDefault();return}
  if(k==='e'){talk();return}
  if(/^[1-4]$/.test(k)){panel(Number(k)-1);return}
@@ -1020,6 +1028,16 @@ const dragon=[
 '      xwwx  xwwx']
 const hero=['   xxx','  xpppx  w',' xpppppx w',' xxyyxyx w','  xyyyx  w',' xrrrrxx y','rrxttxxyyx','rxbttbx x',' xxbbxx','  x  x',' xx  xx']
 
+function adventurer(x,y,face,moving,odd){
+ const leg=moving?(odd?2:-2):0
+ box(x-9,y-2,20,4,'#13213966')
+ c.save();c.translate(x,y);c.scale(face,1)
+ box(-5+leg,-5,4,5,'#271e3c');box(1-leg,-5,4,5,'#271e3c')
+ box(-6+leg,-2,5,2,'#54344b');box(1-leg,-2,5,2,'#54344b')
+ box(-12-Math.abs(leg),-11,9,4,'#c6344d')
+ sprite(c,hero.slice(0,9),-10,-22-(moving&&odd?1:0),2)
+ c.restore()
+}
 function frame(t){
  if(city)landscape(t);else{
  box(0,0,480,260,'#77b964')
@@ -1044,24 +1062,20 @@ function frame(t){
  }
  lighting(t)
  if(online)teamHeroes()
+ if(watching){requestAnimationFrame(frame);return}
  path.forEach(([x,y])=>box(x*10-1,y*10,3,3,'#fff0b5'))
  const elapsed=performance.now()-stepAt,progress=Math.min(1,elapsed/65)
  let [x,y]=pos.map((n,i)=>Math.round((previous[i]+(n-previous[i])*progress)*10))
- const moving=elapsed<130,leg=moving?(stride%2?2:-2):0
- box(x-9,y-2,20,4,'#13213966')
- c.save();c.translate(x,y);c.scale(facing,1)
- box(-5+leg,-5,4,5,'#271e3c');box(1-leg,-5,4,5,'#271e3c')
- box(-6+leg,-2,5,2,'#54344b');box(1-leg,-2,5,2,'#54344b')
- box(-12-Math.abs(leg),-11,9,4,'#c6344d')
- sprite(c,hero.slice(0,9),-10,-22-(moving&&stride%2?1:0),2)
- c.restore()
+ adventurer(x,y,facing,elapsed<130,stride%2)
  box(x-4,y-30,8,3,'#ffff93');box(x-2,y-27,4,2,'#ffcf60')
+ if(online)mySignal(x,y)
  requestAnimationFrame(frame)
 }
 addEventListener('pagehide',()=>persist())
 if(online){
  $('sky').disabled=true;$('sky').title='依全班活動進度同步，沒有時間限制'
  document.body.classList.add('multi');$('partyBar').hidden=false
+ if(watching){document.body.classList.add('watch');$('watchBar').hidden=false}
  modal('正在連接星港城…');bootParty()
 }else{
 try{
