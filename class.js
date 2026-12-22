@@ -29,9 +29,13 @@ async function task(f){
 }
 const guestKey='solo.class.guest'
 const guestHint='訪客身分只在此分頁有效。關閉分頁、登出或登入逾時後，可能無法回到原教室。'
+function useAccount(){
+ if(token&&!confirm('切換後會登出訪客身分，可能無法回到目前的教室。要保留訪客，請另開新分頁登入。確定切換？'))return
+ if(token)logout();else login()
+}
 function guestForm(){
  $('who').innerHTML=token?'<button onclick="logout()">訪客登出</button>':'<button onclick="login()">返回登入</button>'
- show('<section><small>星港學院　/　訪客登入</small><h1>加入多人教室</h1><p>'+guestHint+'</p>'+
+ show('<section><small>星港學院　/　訪客登入</small><h1>加入多人教室</h1><div class="quote line"><span>訪客身分不能開房。要當房主，請改用信箱登入。</span><button type="button" onclick="useAccount()">改用信箱登入</button></div><p>'+guestHint+'</p>'+
  '<form onsubmit="event.preventDefault();task(guestJoin)"><input id="code" placeholder="8 碼房號" aria-label="房號" pattern="[A-Fa-f0-9]{8}" maxlength="8" required><input id="nick" placeholder="暱稱（勿用真名）" aria-label="暱稱" maxlength="12" required><button class="gold">以訪客身分加入</button></form></section>')
  $('code').focus()
 }
